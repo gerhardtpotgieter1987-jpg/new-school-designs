@@ -27,11 +27,12 @@ const Index = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: form.get("name"), email: form.get("email"), message: form.get("message") }),
       });
-      if (!response.ok) throw new Error("Unable to send your enquiry.");
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.statusMessage || "Unable to send your enquiry.");
       setSent(true);
       formElement.reset();
-    } catch {
-      setSendError("We couldn’t send your enquiry. Please try again or contact us on WhatsApp.");
+    } catch (error) {
+      setSendError(error instanceof Error ? error.message : "We couldn’t send your enquiry. Please try again or contact us on WhatsApp.");
     } finally {
       setSending(false);
     }

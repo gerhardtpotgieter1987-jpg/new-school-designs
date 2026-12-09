@@ -18,7 +18,7 @@ export default defineHandler(async (event) => {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } = process.env;
   const port = Number(SMTP_PORT);
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASSWORD || !SMTP_FROM || !Number.isInteger(port) || port < 1 || port > 65535) {
-    throw createError({ statusCode: 503, statusMessage: "Email delivery is not configured yet." });
+    throw createError({ statusCode: 503, statusMessage: "Email delivery is not configured yet. Check the server SMTP settings." });
   }
 
   const transporter = nodemailer.createTransport({
@@ -30,16 +30,26 @@ export default defineHandler(async (event) => {
 
   try {
     await transporter.verify();
+  } catch {
+    throw createError({ statusCode: 502, statusMessage: "SMTP connection failed. Check the server's SMTP host, port, and login settings." });
+  }
+
+  try {
     await sql`INSERT INTO contact_submissions (name, email, message) VALUES (${name}, ${email}, ${message})`;
+  } catch {
+    throw createError({ statusCode: 500, statusMessage: "Your enquiry could not be saved to the database." });
+  }
+
+  try {
     await transporter.sendMail({
       from: SMTP_FROM,
       to: recipient,
       replyTo: email,
-      subject: `New website enquiry from ${name}`,
+      subject: "New website enquiry",
       text: `Name: ${name}\nEmail: ${email}\n\nProject details:\n${message}`,
     });
   } catch {
-    throw createError({ statusCode: 502, statusMessage: "We couldn't send your enquiry right now. Please try again or contact us on WhatsApp." });
+    throw createError({ statusCode: 502, statusMessage: "Your enquiry was saved, but the email could not be delivered. Please contact us on WhatsApp." });
   }
 
   return { ok: true };
