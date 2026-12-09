@@ -28,7 +28,10 @@ const Index = () => {
         body: JSON.stringify({ name: form.get("name"), email: form.get("email"), message: form.get("message") }),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.statusMessage || "Unable to send your enquiry.");
+      if (!response.ok) {
+        const serverMessage = result.statusMessage || result.message || result.error?.message;
+        throw new Error(serverMessage || `The server returned ${response.status} ${response.statusText}.`);
+      }
       setSent(true);
       formElement.reset();
     } catch (error) {
