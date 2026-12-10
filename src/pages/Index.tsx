@@ -42,6 +42,25 @@ const Index = () => {
     setCheckoutBusy(true);
     setCheckoutError("");
     try {
+      const signup = new FormData();
+      signup.set("access_key", "5cc653e693054a9b9843586451e073fc");
+      signup.set("subject", `New signup: ${checkout?.label ?? "Website package"}`);
+      signup.set("name", checkoutName);
+      signup.set("email", checkoutEmail);
+      signup.set("phone", checkoutPhone);
+      signup.set("business_name", checkoutBusiness);
+      signup.set("package", checkout?.label ?? "Website package");
+      signup.set("payment_type", checkout?.subscription ? "Monthly maintenance subscription — R299/month" : "Once-off package payment");
+      const signupResponse = await fetch("https://splitforms.com/api/submit", {
+        method: "POST",
+        body: signup,
+        headers: { Accept: "application/json" },
+      });
+      const signupResult = await signupResponse.json();
+      if (!signupResponse.ok || !signupResult.success) {
+        throw new Error("We couldn’t send your signup details. Please try again.");
+      }
+
       const response = await fetch("/api/paystack/initialize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
