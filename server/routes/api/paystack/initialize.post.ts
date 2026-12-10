@@ -13,10 +13,13 @@ export default defineHandler(async (event) => {
     throw createError({ statusCode: 503, statusMessage: "Payments are not configured yet. Please contact us to arrange payment." });
   }
 
-  const body = await readBody<{ email?: unknown; packageName?: unknown; amount?: unknown; subscription?: unknown }>(event);
+  const body = await readBody<{ email?: unknown; name?: unknown; phone?: unknown; businessName?: unknown; packageName?: unknown; amount?: unknown; subscription?: unknown }>(event);
   const email = typeof body?.email === "string" ? body.email.trim() : "";
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw createError({ statusCode: 400, statusMessage: "Enter a valid email address to continue." });
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+  const businessName = typeof body?.businessName === "string" ? body.businessName.trim() : "";
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !name || name.length > 120 || !phone || phone.length > 30 || !businessName || businessName.length > 120) {
+    throw createError({ statusCode: 400, statusMessage: "Enter your name, valid email, phone number, and business name to continue." });
   }
 
   const isMaintenanceSubscription = body?.subscription === "maintenance";
@@ -34,19 +37,20 @@ export default defineHandler(async (event) => {
   }
 
   const callbackUrl = `${getRequestURL(event).origin}/api/paystack/callback`;
+  const customerDetails = { email, name, phone };
   const transaction = isMaintenanceSubscription
     ? {
-        email,
+        ...customerDetails,
         plan: PAYSTACK_MAINTENANCE_PLAN_CODE,
         callback_url: callbackUrl,
-        metadata: { package: "Monthly maintenance" },
+        metadata: { package: "Monthly maintenance", business_name: businessName },
       }
     : {
-        email,
+        ...customerDetails,
         amount: Math.round(amount * 100),
         currency: "ZAR",
         callback_url: callbackUrl,
-        metadata: { package: typeof body?.packageName === "string" ? body.packageName : "Custom amount" },
+        metadata: { package: typeof body?.packageName === "string" ? body.packageName : "Custom amount", business_name: businessName },
       };
 
   try {

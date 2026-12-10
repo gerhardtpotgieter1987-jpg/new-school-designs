@@ -16,6 +16,9 @@ const Index = () => {
   const [sendError, setSendError] = useState("");
   const [checkout, setCheckout] = useState<{ label: string; packageName?: string; subscription?: boolean } | null>(null);
   const [checkoutEmail, setCheckoutEmail] = useState("");
+  const [checkoutName, setCheckoutName] = useState("");
+  const [checkoutPhone, setCheckoutPhone] = useState("");
+  const [checkoutBusiness, setCheckoutBusiness] = useState("");
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [paymentNotice, setPaymentNotice] = useState("");
@@ -42,7 +45,13 @@ const Index = () => {
       const response = await fetch("/api/paystack/initialize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(checkout?.subscription ? { email: checkoutEmail, subscription: "maintenance" } : { email: checkoutEmail, packageName: checkout?.packageName }),
+        body: JSON.stringify({
+          email: checkoutEmail,
+          name: checkoutName,
+          phone: checkoutPhone,
+          businessName: checkoutBusiness,
+          ...(checkout?.subscription ? { subscription: "maintenance" } : { packageName: checkout?.packageName }),
+        }),
       });
       const result = await response.json();
       if (!response.ok || typeof result.authorization_url !== "string") {
@@ -89,7 +98,7 @@ const Index = () => {
   return (
     <main className="site-shell">
       {paymentNotice && <p className="payment-notice" role="status">{paymentNotice}</p>}
-      {checkout && <div className="checkout-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCheckout(null); }}><form className="checkout-dialog" onSubmit={startCheckout} aria-labelledby="checkout-title"><button className="checkout-close" type="button" aria-label="Close checkout" onClick={() => setCheckout(null)}>×</button><span className="eyebrow">Secure checkout · Paystack</span><h3 id="checkout-title">{checkout.label}</h3>{checkout.subscription ? <p>R299 per month in ZAR. Your subscription will renew monthly.</p> : checkout.packageName ? <p>Pay R{packages.find(item => item.name === checkout.packageName)?.price} once-off in ZAR.</p> : <label>Amount in ZAR<input type="number" min="10" max="200000" step="0.01" required value={customAmount} onChange={event => setCustomAmount(event.target.value)} placeholder="Enter amount (R10–R200,000)" /></label>}<label>Email for your receipt<input type="email" required maxLength={254} value={checkoutEmail} onChange={event => setCheckoutEmail(event.target.value)} placeholder="you@example.com" /></label>{checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}<button className="button-primary" type="submit" disabled={checkoutBusy}>{checkoutBusy ? "Opening secure checkout…" : "Continue to Paystack"}<ArrowRight size={17} /></button><small>Card and other available payment methods are handled securely by Paystack.</small></form></div>}
+      {checkout && <div className="checkout-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCheckout(null); }}><form className="checkout-dialog" onSubmit={startCheckout} aria-labelledby="checkout-title"><button className="checkout-close" type="button" aria-label="Close checkout" onClick={() => setCheckout(null)}>×</button><span className="eyebrow">Signup · Secure checkout with Paystack</span><h3 id="checkout-title">{checkout.label}</h3>{checkout.subscription ? <p>R299 per month in ZAR. Your subscription will renew monthly.</p> : checkout.packageName ? <p>Pay R{packages.find(item => item.name === checkout.packageName)?.price} once-off in ZAR.</p> : <label>Amount in ZAR<input type="number" min="10" max="200000" step="0.01" required value={customAmount} onChange={event => setCustomAmount(event.target.value)} placeholder="Enter amount (R10–R200,000)" /></label>}<label>Your name<input type="text" required maxLength={120} value={checkoutName} onChange={event => setCheckoutName(event.target.value)} autoComplete="name" /></label><label>Email address<input type="email" required maxLength={254} value={checkoutEmail} onChange={event => setCheckoutEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" /></label><label>Phone number<input type="tel" required maxLength={30} value={checkoutPhone} onChange={event => setCheckoutPhone(event.target.value)} autoComplete="tel" /></label><label>Business name<input type="text" required maxLength={120} value={checkoutBusiness} onChange={event => setCheckoutBusiness(event.target.value)} autoComplete="organization" /></label>{checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}<button className="button-primary" type="submit" disabled={checkoutBusy}>{checkoutBusy ? "Opening secure checkout…" : "Continue to Paystack"}<ArrowRight size={17} /></button><small>Card and other available payment methods are handled securely by Paystack.</small></form></div>}
       <header className="topbar">
         <a href="#home" className="brand" aria-label="New School Designs home"><BrandLogo /></a>
         <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X /> : <Menu />}</button>
