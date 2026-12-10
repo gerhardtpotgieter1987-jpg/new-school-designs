@@ -53,8 +53,10 @@ export default defineHandler(async (event) => {
         metadata: { package: typeof body?.packageName === "string" ? body.packageName : "Custom amount", business_name: businessName },
       };
 
+  let response: Response;
+  let result: { status?: boolean; message?: string; data?: { authorization_url?: string } };
   try {
-    const response = await fetch("https://api.paystack.co/transaction/initialize", {
+    response = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
@@ -62,12 +64,15 @@ export default defineHandler(async (event) => {
       },
       body: JSON.stringify(transaction),
     });
-    const result = await response.json();
-    if (!response.ok || !result.status || typeof result.data?.authorization_url !== "string") {
-      throw new Error("Paystack initialization failed");
-    }
-    return { authorization_url: result.data.authorization_url };
+    result = await response.json();
   } catch {
-    throw createError({ statusCode: 502, statusMessage: "We couldn’t start checkout. Please try again or contact us on WhatsApp." });
+    throw createError({ statusCode: 502, statusMessage: "Could not connect to Paystack. Please try again shortly." });
   }
+
+  if (!response.ok || !result.status || typeof result.data?.authorization_url !== "string") {
+    const providerMessage = typeof result.message === "string" ? result.message.slice(0, 180) : "Please check your Paystack account and try again.";
+    throw createError({ statusCode: 502, statusMessage: `Paystack could not initialize checkout: ${providerMessage}` });
+  }
+
+  return { authorization_url: result.data.authorization_url };
 });
