@@ -1,0 +1,54 @@
+import { defineHandler } from "nitro";
+import { createError, getRequestURL, readBody } from "nitro/h3";
+
+const packages: Record<string, number> = {
+  Starter: 799,
+  Growth: 1499,
+  Pro: 1999,
+};
+
+export default defineHandler(async (event) => {
+  const { PAYSTACK_SECRET_KEY } = process.env;
+  if (!PAYSTACK_SECRET_KEY) {
+    throw createError({ statusCode: 503, statusMessage: "Payments are not configured yet. Please contact us to arrange payment." });
+  }
+
+  const body = await readBody<{ email?: unknown; packageName?: unknown; amount?: unknown }>(event);
+  const email = typeof body?.email === "string" ? body.email.trim() : "";
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw createError({ statusCode: 400, statusMessage: "Enter a valid email address to continue." });
+  }
+
+  let amount: number;
+  if (typeof body?.packageName === "string" && packages[body.packageName]) {
+    amount = packages[body.packageName];
+  } else if (body?.packageName === undefined && typeof body?.amount === "number" && Number.isFinite(body.amount) && body.amount >= 10 && body.amount <= 200000 && Math.round(body.amount * 100) === body.amount * 100) {
+    amount = body.amount;
+  } else {
+    throw createError({ statusCode: 400, statusMessage: "Choose a valid package or enter a custom amount between R10 and R200,000." });
+  }
+
+  try {
+    const response = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email,
+        amount: Math.round(amount * 100),
+        currency: "ZAR",
+        callback_url: `${getRequestURL(event).origin}/api/paystack/callback`,
+        metadata: { package: typeof body?.packageName === "string" ? body.packageName : "Custom amount" },
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.status || typeof result.data?.authorization_url !== "string") {
+      throw new Error("Paystack initialization failed");
+    }
+    return { authorization_url: result.data.authorization_url };
+  } catch {
+    throw createError({ statusCode: 502, statusMessage: "We couldn’t start checkout. Please try again or contact us on WhatsApp." });
+  }
+});
