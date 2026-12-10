@@ -1,10 +1,14 @@
 import { test, expect } from "@playwright/test";
 
-test("submits a contact enquiry", async ({ page }) => {
-  let submitted: { name: string; email: string; message: string } | undefined;
-  await page.route("**/api/contact", async (route) => {
-    submitted = route.request().postDataJSON();
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
+test("submits a contact enquiry through Splitforms", async ({ page }) => {
+  let submittedUrl = "";
+  await page.route("https://splitforms.com/api/submit", async (route) => {
+    submittedUrl = route.request().url();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ success: true }),
+    });
   });
 
   await page.goto("/");
@@ -13,6 +17,6 @@ test("submits a contact enquiry", async ({ page }) => {
   await page.getByLabel("What are you looking to build?").fill("A new business website");
   await page.getByRole("button", { name: "Send your enquiry" }).click();
 
-  await expect(page.getByText("Thanks! Your enquiry has been emailed to our team.")).toBeVisible();
-  expect(submitted).toEqual({ name: "Taylor Example", email: "taylor@example.com", message: "A new business website" });
+  await expect(page.getByText("Thanks! Your enquiry has been sent.")).toBeVisible();
+  expect(submittedUrl).toBe("https://splitforms.com/api/submit");
 });
