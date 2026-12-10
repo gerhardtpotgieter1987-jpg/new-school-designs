@@ -1,6 +1,5 @@
 import { defineHandler } from "nitro";
 import { createError, readBody } from "nitro/h3";
-import nodemailer from "nodemailer";
 import { sql } from "../../utils/db";
 
 const recipient = "gerhardtpotgieter1987@gmail.com";
@@ -15,41 +14,38 @@ export default defineHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: "Please provide a valid name, email, and message." });
   }
 
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } = process.env;
-  const port = Number(SMTP_PORT);
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASSWORD || !SMTP_FROM || !Number.isInteger(port) || port < 1 || port > 65535) {
-    throw createError({ statusCode: 503, statusMessage: "Email delivery is not configured yet. Check the server SMTP settings." });
-  }
-
-  const transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port,
-    secure: port === 465,
-    auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
-  });
-
-  try {
-    await transporter.verify();
-  } catch {
-    throw createError({ statusCode: 502, statusMessage: "SMTP connection failed. Check the server's SMTP host, port, and login settings." });
+  const { RESEND_API_KEY, RESEND_FROM } = process.env;
+  if (!RESEND_API_KEY || !RESEND_FROM) {
+    throw createError({ statusCode: 503, statusMessage: "Email delivery is not configured. Set RESEND_API_KEY and a verified RESEND_FROM address on the server." });
   }
 
   try {
     await sql`INSERT INTO contact_submissions (name, email, message) VALUES (${name}, ${email}, ${message})`;
   } catch {
-    throw createError({ statusCode: 500, statusMessage: "Your enquiry could not be saved to the database." });
+    throw createError({ statusCode: 500, statusMessage: "Your enquiry could not be saved to the database. Please try again later." });
   }
 
   try {
-    await transporter.sendMail({
-      from: SMTP_FROM,
-      to: recipient,
-      replyTo: email,
-      subject: "New website enquiry",
-      text: `Name: ${name}\nEmail: ${email}\n\nProject details:\n${message}`,
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: RESEND_FROM,
+        to: [recipient],
+        reply_to: email,
+        subject: "New website enquiry",
+        text: `Name: ${name}\nEmail: ${email}\n\nProject details:\n${message}`,
+      }),
     });
+
+    if (!response.ok) {
+      throw new Error("Resend rejected the email request");
+    }
   } catch {
-    throw createError({ statusCode: 502, statusMessage: "Your enquiry was saved, but the email could not be delivered. Please contact us on WhatsApp." });
+    throw createError({ statusCode: 502, statusMessage: "Your enquiry was saved, but the email could not be delivered. Please try again or contact us on WhatsApp." });
   }
 
   return { ok: true };
