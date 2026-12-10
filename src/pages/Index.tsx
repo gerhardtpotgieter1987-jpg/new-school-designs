@@ -83,9 +83,23 @@ const Index = () => {
           ...(checkout?.subscription ? { subscription: "maintenance" } : { packageName: checkout?.packageName }),
         }),
       });
-      const result = await response.json();
+      let errorMessage = "We couldn’t start checkout. Please try again.";
+      try {
+        const errorBody = await response.json();
+        if (typeof errorBody.statusMessage === "string") {
+          errorMessage = errorBody.statusMessage;
+        } else if (typeof errorBody.message === "string") {
+          errorMessage = errorBody.message;
+        }
+      } catch {
+        try {
+          errorMessage = await response.text();
+        } catch {
+          // keep default
+        }
+      }
       if (!response.ok || typeof result.authorization_url !== "string") {
-        throw new Error(result.statusMessage || "We couldn’t start checkout. Please try again.");
+        throw new Error(errorMessage);
       }
       localStorage.setItem(
         "pendingSignup",
