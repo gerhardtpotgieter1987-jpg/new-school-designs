@@ -37,30 +37,41 @@ const Index = () => {
     if (payment) window.history.replaceState({}, "", `${window.location.pathname}${window.location.hash}`);
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    const payment = new URLSearchParams(window.location.search).get("payment");
+    if (payment === "success") {
+      const pending = localStorage.getItem("pendingSignup");
+      if (pending) {
+        const signup = JSON.parse(pending);
+        fetch("https://splitforms.com/api/submit", {
+          method: "POST",
+          body: JSON.stringify({
+            access_key: "5cc653e693054a9b9843586451e073fc",
+            subject: `New signup: ${signup.package}`,
+            name: signup.name,
+            email: signup.email,
+            phone: signup.phone,
+            business_name: signup.businessName,
+            package: signup.package,
+            payment_type: signup.paymentType,
+          }),
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+        }).then(() => {
+          if (!cancelled) localStorage.removeItem("pendingSignup");
+        });
+      }
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   async function startCheckout(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setCheckoutBusy(true);
     setCheckoutError("");
     try {
-      const signup = new FormData();
-      signup.set("access_key", "5cc653e693054a9b9843586451e073fc");
-      signup.set("subject", `New signup: ${checkout?.label ?? "Website package"}`);
-      signup.set("name", checkoutName);
-      signup.set("email", checkoutEmail);
-      signup.set("phone", checkoutPhone);
-      signup.set("business_name", checkoutBusiness);
-      signup.set("package", checkout?.label ?? "Website package");
-      signup.set("payment_type", checkout?.subscription ? "Monthly maintenance subscription — R299/month" : "Once-off package payment");
-      const signupResponse = await fetch("https://splitforms.com/api/submit", {
-        method: "POST",
-        body: signup,
-        headers: { Accept: "application/json" },
-      });
-      const signupResult = await signupResponse.json();
-      if (!signupResponse.ok || !signupResult.success) {
-        throw new Error("We couldn’t send your signup details. Please try again.");
-      }
-
       const response = await fetch("/api/paystack/initialize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -76,6 +87,17 @@ const Index = () => {
       if (!response.ok || typeof result.authorization_url !== "string") {
         throw new Error(result.statusMessage || "We couldn’t start checkout. Please try again.");
       }
+      localStorage.setItem(
+        "pendingSignup",
+        JSON.stringify({
+          name: checkoutName,
+          email: checkoutEmail,
+          phone: checkoutPhone,
+          businessName: checkoutBusiness,
+          package: checkout?.label ?? "Website package",
+          paymentType: checkout?.subscription ? "Monthly maintenance subscription — R299/month" : "Once-off package payment",
+        })
+      );
       window.location.assign(result.authorization_url);
     } catch (error) {
       setCheckoutError(error instanceof Error ? error.message : "We couldn’t start checkout. Please try again.");
