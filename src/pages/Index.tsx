@@ -16,7 +16,6 @@ const Index = () => {
   const [sendError, setSendError] = useState("");
   const [checkout, setCheckout] = useState<{ label: string; packageName?: string; subscription?: boolean } | null>(null);
   const [checkoutEmail, setCheckoutEmail] = useState("");
-  const [customAmount, setCustomAmount] = useState("");
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [paymentNotice, setPaymentNotice] = useState("");
@@ -43,7 +42,7 @@ const Index = () => {
       const response = await fetch("/api/paystack/initialize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(checkout?.subscription ? { email: checkoutEmail, subscription: "maintenance" } : checkout?.packageName ? { email: checkoutEmail, packageName: checkout.packageName } : { email: checkoutEmail, amount: Number(customAmount) }),
+        body: JSON.stringify(checkout?.subscription ? { email: checkoutEmail, subscription: "maintenance" } : { email: checkoutEmail, packageName: checkout?.packageName }),
       });
       const result = await response.json();
       if (!response.ok || typeof result.authorization_url !== "string") {
@@ -133,7 +132,6 @@ const Index = () => {
         <div className="section-wrap"><div className="pricing-heading"><div><span className="eyebrow">Straightforward starts here</span><h2>Pick your<br /><em>starting point.</em></h2></div><p>Clear packages for getting your business online. Every project starts with a conversation, so we can make sure it’s the right fit.</p></div>
           <div className="pricing-grid">{packages.map((pack, i) => <article className={`price-card ${pack.popular ? "featured" : ""}`} key={pack.name}><div className="price-top"><span className="package-number">0{i + 1} / PACKAGE</span>{pack.popular && <span className="popular-tag">MOST POPULAR</span>}</div><h3>{pack.name}</h3><p className="package-description">{pack.description}</p><div className="price"><span>R</span>{pack.price}<small> once-off</small></div><div className="card-rule" /><ul>{pack.features.map(feature => <li key={feature}><Check size={16} />{feature}</li>)}</ul><button className={`package-pay ${pack.popular ? "button-primary" : "button-outline"}`} type="button" onClick={() => { setCheckout({ label: pack.name, packageName: pack.name }); setCheckoutError(""); }}>{`Pay for ${pack.name}`} <ArrowRight size={16} /></button></article>)}</div>
           <div className="maintenance"><div><span className="eyebrow">A little help, ongoing</span><h3>Keep things running smoothly.</h3><p>Website maintenance to keep your site up to date and in good shape.</p></div><div className="maintenance-price"><strong>R299</strong><span>per month</span></div><button className="maintenance-pay" type="button" onClick={() => { setCheckout({ label: "Monthly maintenance", subscription: true }); setCheckoutError(""); }} aria-label="Subscribe to monthly website maintenance"><ArrowUpRight /></button></div>
-          <div className="custom-note"><span>HAVE A BIGGER IDEA?</span><p>Custom websites, e-commerce, mobile apps and front- or back-end development are quoted to fit your project.</p><button type="button" onClick={() => { setCheckout({ label: "Custom amount" }); setCheckoutError(""); }}>Pay a custom amount <ArrowRight size={16} /></button></div>
           <p className="pricing-footnote">All prices in South African rand. Starter package requires your own domain and hosting, which are not included.</p>
         </div>
       </section>
