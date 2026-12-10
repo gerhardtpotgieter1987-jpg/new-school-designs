@@ -5,8 +5,8 @@ import { BrandLogo } from "@/components/brand-logo";
 const whatsapp = "https://wa.me/27734219284";
 const packages = [
   { name: "Starter", price: "799", pages: "1-page website", description: "A confident first step for your business.", features: ["Single-page website", "SEO optimised", "Mobile responsive", "Domain & hosting not included"] },
-  { name: "Growth", price: "1,499", pages: "3-page website", description: "Room to tell your story and grow.", features: ["Three custom pages", "SEO optimised", "Contact page", "Mobile responsive"], popular: true },
-  { name: "Pro", price: "1,999", pages: "5-page website", description: "A complete online home for your brand.", features: ["Five custom pages", "SEO optimised", "Contact page", "Mobile responsive"] },
+  { name: "Growth", price: "1,499", pages: "3-page website", description: "Room to tell your story and grow.", features: ["Three custom pages", "SEO optimised", "Contact page", "Mobile responsive", "Domain included"], popular: true },
+  { name: "Pro", price: "1,999", pages: "5-page website", description: "A complete online home for your brand.", features: ["Five custom pages", "SEO optimised", "Contact page", "Mobile responsive", "Domain included"] },
 ];
 
 const Index = () => {
