@@ -8,25 +8,46 @@ const packages: Record<string, number> = {
 };
 
 export default defineHandler(async (event) => {
-  const { PAYSTACK_SECRET_KEY } = process.env;
+  const { PAYSTACK_SECRET_KEY, PAYSTACK_MAINTENANCE_PLAN_CODE } = process.env;
   if (!PAYSTACK_SECRET_KEY) {
     throw createError({ statusCode: 503, statusMessage: "Payments are not configured yet. Please contact us to arrange payment." });
   }
 
-  const body = await readBody<{ email?: unknown; packageName?: unknown; amount?: unknown }>(event);
+  const body = await readBody<{ email?: unknown; packageName?: unknown; amount?: unknown; subscription?: unknown }>(event);
   const email = typeof body?.email === "string" ? body.email.trim() : "";
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw createError({ statusCode: 400, statusMessage: "Enter a valid email address to continue." });
   }
 
-  let amount: number;
-  if (typeof body?.packageName === "string" && packages[body.packageName]) {
+  const isMaintenanceSubscription = body?.subscription === "maintenance";
+  if (isMaintenanceSubscription && !PAYSTACK_MAINTENANCE_PLAN_CODE) {
+    throw createError({ statusCode: 503, statusMessage: "The monthly maintenance plan is not configured yet. Please contact us to arrange payment." });
+  }
+
+  let amount = 0;
+  if (!isMaintenanceSubscription && typeof body?.packageName === "string" && packages[body.packageName]) {
     amount = packages[body.packageName];
-  } else if (body?.packageName === undefined && typeof body?.amount === "number" && Number.isFinite(body.amount) && body.amount >= 10 && body.amount <= 200000 && Math.round(body.amount * 100) === body.amount * 100) {
+  } else if (!isMaintenanceSubscription && body?.packageName === undefined && typeof body?.amount === "number" && Number.isFinite(body.amount) && body.amount >= 10 && body.amount <= 200000 && Math.round(body.amount * 100) === body.amount * 100) {
     amount = body.amount;
-  } else {
+  } else if (!isMaintenanceSubscription) {
     throw createError({ statusCode: 400, statusMessage: "Choose a valid package or enter a custom amount between R10 and R200,000." });
   }
+
+  const callbackUrl = `${getRequestURL(event).origin}/api/paystack/callback`;
+  const transaction = isMaintenanceSubscription
+    ? {
+        email,
+        plan: PAYSTACK_MAINTENANCE_PLAN_CODE,
+        callback_url: callbackUrl,
+        metadata: { package: "Monthly maintenance" },
+      }
+    : {
+        email,
+        amount: Math.round(amount * 100),
+        currency: "ZAR",
+        callback_url: callbackUrl,
+        metadata: { package: typeof body?.packageName === "string" ? body.packageName : "Custom amount" },
+      };
 
   try {
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -35,13 +56,7 @@ export default defineHandler(async (event) => {
         Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        email,
-        amount: Math.round(amount * 100),
-        currency: "ZAR",
-        callback_url: `${getRequestURL(event).origin}/api/paystack/callback`,
-        metadata: { package: typeof body?.packageName === "string" ? body.packageName : "Custom amount" },
-      }),
+      body: JSON.stringify(transaction),
     });
     const result = await response.json();
     if (!response.ok || !result.status || typeof result.data?.authorization_url !== "string") {
