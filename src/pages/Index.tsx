@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, Code2, Layers3, Menu, Smartphone, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
+import { UserMenu } from "@/components/UserMenu";
+import { useAuthSession } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
 
 const whatsapp = "https://wa.me/27734219284";
 const packages = [
@@ -19,13 +22,16 @@ const Index = () => {
   const [checkoutName, setCheckoutName] = useState("");
   const [checkoutPhone, setCheckoutPhone] = useState("");
   const [checkoutBusiness, setCheckoutBusiness] = useState("");
+  const [checkoutPassword, setCheckoutPassword] = useState("");
+  const [checkoutConfirmPassword, setCheckoutConfirmPassword] = useState("");
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [paymentNotice, setPaymentNotice] = useState("");
+  const { data: session } = useAuthSession();
 
   useEffect(() => {
     const src = "https://splitforms.com/embed.js";
-    if (!document.querySelector(`script[src=\"${src}\"]`)) {
+    if (!document.querySelector(`script[src=\\"${src}\\"`)) {
       const script = document.createElement("script");
       script.src = src;
       script.async = true;
@@ -71,6 +77,34 @@ const Index = () => {
     event.preventDefault();
     setCheckoutBusy(true);
     setCheckoutError("");
+
+    if (checkoutPassword !== checkoutConfirmPassword) {
+      setCheckoutError("Passwords do not match.");
+      setCheckoutBusy(false);
+      return;
+    }
+
+    if (checkoutPassword.length < 8) {
+      setCheckoutError("Password must be at least 8 characters.");
+      setCheckoutBusy(false);
+      return;
+    }
+
+    try {
+      await authClient.signUp({
+        email: checkoutEmail,
+        password: checkoutPassword,
+        name: checkoutName,
+      });
+    } catch (authError) {
+      const authMessage = authError instanceof Error ? authError.message : "Sign-up failed.";
+      if (!authMessage.includes("already exists") && !authMessage.includes("already registered")) {
+        setCheckoutError(authMessage);
+        setCheckoutBusy(false);
+        return;
+      }
+    }
+
     try {
       const response = await fetch("/api/paystack/initialize", {
         method: "POST",
@@ -83,20 +117,17 @@ const Index = () => {
           ...(checkout?.subscription ? { subscription: "maintenance" } : { packageName: checkout?.packageName }),
         }),
       });
-      let errorMessage = "We couldn’t start checkout. Please try again.";
+      let result;
       try {
-        const errorBody = await response.json();
-        if (typeof errorBody.statusMessage === "string") {
-          errorMessage = errorBody.statusMessage;
-        } else if (typeof errorBody.message === "string") {
-          errorMessage = errorBody.message;
-        }
+        result = await response.json();
       } catch {
-        try {
-          errorMessage = await response.text();
-        } catch {
-          // keep default
-        }
+        result = {};
+      }
+      let errorMessage = "We couldn’t start checkout. Please try again.";
+      if (typeof result.statusMessage === "string") {
+        errorMessage = result.statusMessage;
+      } else if (typeof result.message === "string") {
+        errorMessage = result.message;
       }
       if (!response.ok || typeof result.authorization_url !== "string") {
         throw new Error(errorMessage);
@@ -153,12 +184,13 @@ const Index = () => {
   return (
     <main className="site-shell">
       {paymentNotice && <p className="payment-notice" role="status">{paymentNotice}</p>}
-      {checkout && <div className="checkout-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCheckout(null); }}><form className="checkout-dialog" onSubmit={startCheckout} aria-labelledby="checkout-title"><button className="checkout-close" type="button" aria-label="Close checkout" onClick={() => setCheckout(null)}>×</button><span className="eyebrow">Signup · Secure checkout with Paystack</span><h3 id="checkout-title">{checkout.label}</h3>{checkout.subscription ? <p>R299 per month in ZAR. Your subscription will renew monthly.</p> : checkout.packageName ? <p>Pay R{packages.find(item => item.name === checkout.packageName)?.price} once-off in ZAR.</p> : <label>Amount in ZAR<input type="number" min="10" max="200000" step="0.01" required value={customAmount} onChange={event => setCustomAmount(event.target.value)} placeholder="Enter amount (R10–R200,000)" /></label>}<label>Your name<input type="text" required maxLength={120} value={checkoutName} onChange={event => setCheckoutName(event.target.value)} autoComplete="name" /></label><label>Email address<input type="email" required maxLength={254} value={checkoutEmail} onChange={event => setCheckoutEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" /></label><label>Phone number<input type="tel" required maxLength={30} value={checkoutPhone} onChange={event => setCheckoutPhone(event.target.value)} autoComplete="tel" /></label><label>Business name<input type="text" required maxLength={120} value={checkoutBusiness} onChange={event => setCheckoutBusiness(event.target.value)} autoComplete="organization" /></label>{checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}<button className="button-primary" type="submit" disabled={checkoutBusy}>{checkoutBusy ? "Opening secure checkout…" : "Continue to Paystack"}<ArrowRight size={17} /></button><small>Card and other available payment methods are handled securely by Paystack.</small></form></div>}
+      {checkout && <div className="checkout-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCheckout(null); }}><form className="checkout-dialog" onSubmit={startCheckout} aria-labelledby="checkout-title"><button className="checkout-close" type="button" aria-label="Close checkout" onClick={() => setCheckout(null)}>×</button><span className="eyebrow">Signup · Secure checkout with Paystack</span><h3 id="checkout-title">{checkout.label}</h3>{checkout.subscription ? <p>R299 per month in ZAR. Your subscription will renew monthly.</p> : checkout.packageName ? <p>Pay R{packages.find(item => item.name === checkout.packageName)?.price} once-off in ZAR.</p> : <label>Amount in ZAR<input type="number" min="10" max="200000" step="0.01" required value={customAmount} onChange={event => setCustomAmount(event.target.value)} placeholder="Enter amount (R10–R200,000)" /></label>}<label>Your name<input type="text" required maxLength={120} value={checkoutName} onChange={event => setCheckoutName(event.target.value)} autoComplete="name" /></label><label>Email address<input type="email" required maxLength={254} value={checkoutEmail} onChange={event => setCheckoutEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" /></label><label>Phone number<input type="tel" required maxLength={30} value={checkoutPhone} onChange={event => setCheckoutPhone(event.target.value)} autoComplete="tel" /></label><label>Business name<input type="text" required maxLength={120} value={checkoutBusiness} onChange={event => setCheckoutBusiness(event.target.value)} autoComplete="organization" /></label><label>Create password<input type="password" required minLength={8} maxLength={128} value={checkoutPassword} onChange={event => setCheckoutPassword(event.target.value)} autoComplete="new-password" /></label><label>Repeat password<input type="password" required minLength={8} maxLength={128} value={checkoutConfirmPassword} onChange={event => setCheckoutConfirmPassword(event.target.value)} autoComplete="new-password" /></label>{checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}<button className="button-primary" type="submit" disabled={checkoutBusy}>{checkoutBusy ? "Opening secure checkout…" : "Continue to Paystack"}<ArrowRight size={17} /></button><small>Card and other available payment methods are handled securely by Paystack.</small></form></div>}
       <header className="topbar">
         <a href="#home" className="brand" aria-label="New School Designs home"><BrandLogo /></a>
         <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X /> : <Menu />}</button>
         <nav className={menuOpen ? "nav-links open" : "nav-links"}>
           <a href="#services" onClick={() => setMenuOpen(false)}>What we do</a><a href="#packages" onClick={() => setMenuOpen(false)}>Packages</a><a href="#about" onClick={() => setMenuOpen(false)}>Our approach</a>
+          {session ? <UserMenu /> : <a href="/auth/sign-in" className="nav-cta" onClick={() => setMenuOpen(false)}>Customer portal <ArrowUpRight size={16} /></a>}
           <a href="#contact" className="nav-cta" onClick={() => setMenuOpen(false)}>Let’s talk <ArrowUpRight size={16} /></a>
         </nav>
       </header>
@@ -202,7 +234,7 @@ const Index = () => {
 
       <section className="approach section-wrap" id="about"><div className="approach-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="approach-monogram">N<span>S</span></div><span className="orbit-tag tag-one">THOUGHTFUL BY DESIGN</span><span className="orbit-tag tag-two">BUILT TO WORK</span><div className="approach-star">✳</div></div><div className="approach-copy"><span className="eyebrow">The New School difference</span><h2>Smart work.<br /><em>No funny business.</em></h2><p>We believe good digital design should be clear, considered, and useful. No jargon-filled process. No one-size-fits-all templates. Just a real conversation and work built around what you need.</p><div className="approach-points"><div><span>01</span><p><strong>Listen first</strong><br />We get to know your goals before we open a design tool.</p></div><div><span>02</span><p><strong>Make it make sense</strong><br />Every choice has a purpose. Every detail earns its place.</p></div><div><span>03</span><p><strong>Build for what’s next</strong><br />Your site should grow right alongside your business.</p></div></div></div></section>
 
-      <section className="contact-section" id="contact"><div className="contact-inner"><div className="contact-copy"><span className="eyebrow">Your idea looks good from here</span><h2>Let’s make<br />something <em>matter.</em></h2><p>Tell us a little about what you have in mind. We’ll get back to you with a good next step.</p><a className="contact-whatsapp" href={whatsapp} target="_blank" rel="noreferrer" aria-label="Open WhatsApp chat with New School Designs"><span className="wa-bubble"><svg viewBox="0 0 24 24" role="img" aria-label="WhatsApp" fill="currentColor" width="19" height="19"><path d="M20.52 3.48A11.82 11.82 0 0 0 12.1 0C5.52 0 .17 5.35.17 11.93c0 2.1.55 4.15 1.59 5.96L.07 24l6.27-1.65a11.93 11.93 0 0 0 5.75 1.47h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.19-3.51-8.41ZM12.1 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.72.98.99-3.63-.24-.37a9.9 9.9 0 0 1-1.52-5.26c0-5.47 4.45-9.92 9.92-9.92a9.85 9.85 0 0 1 7.02 2.91 9.85 9.85 0 0 1 2.9 7.02c0 5.47-4.45 9.92-9.92 9.92Zm5.45-7.43c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.8-1.49-1.78-1.67-2.08-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.08 4.5.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.08-.13-.27-.2-.57-.35Z" /></svg></span><span>Prefer a quick chat?<span className="whatsapp-number">WhatsApp 073 421 9284</span></span><ArrowUpRight /></a></div><form className="contact-form" data-sf-key="5cc653e693054a9b9843586451e073fc" onSubmit={submitLead}><label>Your name<input name="name" placeholder="What should we call you?" required /></label><label>Email address<input name="email" type="email" placeholder="you@yourbusiness.co.za" required /></label><label>What are you looking to build?<textarea name="message" placeholder="A new website, an app idea, a little of both…" rows={3} required /></label><button className="button-primary" type="submit" disabled={sending}>{sending ? "Sending…" : sent ? "Enquiry sent" : "Send your enquiry"}<ArrowRight size={18} /></button><small aria-live="polite">{sendError || (sent ? "Thanks! Your enquiry has been sent." : "Your enquiry will be sent securely through Splitforms.")}</small></form></div></section>
+      <section className="contact-section" id="contact"><div className="contact-inner"><div className="contact-copy"><span className="eyebrow">Your idea looks good from here</span><h2>Let’s make<br />something <em>matter.</em></h2><p>Tell us a little about what you have in mind. We’ll get back to you with a good next step.</p><a className="contact-whatsapp" href={whatsapp} target="_blank" rel="noreferrer" aria-label="Open WhatsApp chat with New School Designs"><span className="wa-bubble"><svg viewBox="0 0 24 24" role="img" aria-label="WhatsApp" fill="currentColor" width="19" height="19"><path d="M20.52 3.48A11.82 11.82 0 0 0 12.1 0C5.52 0 .17 5.35.17 11.93c0 2.1.55 4.15 1.59 5.96L.07 24l6.27-1.65a11.93 11.93 0 0 0 5.75 1.47h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.19-3.51-8.41ZM12.1 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.72.98.99-3.63-.24-.37a9.9 9.9 0 0 1-1.52-5.26c0 5.47 4.45 9.92 9.92 9.92a9.85 9.85 0 0 1 7.02 2.91 9.85 9.85 0 0 1 2.9 7.02c0 5.47-4.45 9.92-9.92 9.92Zm5.45-7.43c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.8-1.49-1.78-1.67-2.08-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.08 4.5.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.08-.13-.27-.2-.57-.35Z" /></svg></span><span>Prefer a quick chat?<span className="whatsapp-number">WhatsApp 073 421 9284</span></span><ArrowUpRight /></a></div><form className="contact-form" data-sf-key="5cc653e693054a9b9843586451e073fc" onSubmit={submitLead}><label>Your name<input name="name" placeholder="What should we call you?" required /></label><label>Email address<input name="email" type="email" placeholder="you@yourbusiness.co.za" required /></label><label>What are you looking to build?<textarea name="message" placeholder="A new website, an app idea, a little of both…" rows={3} required /></label><button className="button-primary" type="submit" disabled={sending}>{sending ? "Sending…" : sent ? "Enquiry sent" : "Send your enquiry"}<ArrowRight size={18} /></button><small aria-live="polite">{sendError || (sent ? "Thanks! Your enquiry has been sent." : "Your enquiry will be sent securely through Splitforms.")}</small></form></div></section>
       <footer className="footer"><a href="#home" className="footer-brand"><BrandLogo /></a><span>GOOD IDEAS DESERVE A GREAT HOME.</span><a href="#home" className="back-top">BACK TO TOP ↑</a><small>© {new Date().getFullYear()} New School Designs</small></footer>
     </main>
   );

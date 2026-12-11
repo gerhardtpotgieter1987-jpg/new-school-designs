@@ -1,0 +1,125 @@
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f7f8f4;
+  padding: 40px 20px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border: 1px solid #d8deea;
+  border-radius: 14px;
+  padding: 40px 32px;
+  box-shadow: 0 24px 60px rgba(13, 21, 48, 0.08);
+}
+
+.auth-card .auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-card h1,
+.auth-card h2,
+.auth-card h3 {
+  font-family: "DM Sans", Arial, sans-serif;
+  font-size: 28px;
+  letter-spacing: -0.055em;
+  color: #17213a;
+  margin: 0 0 8px;
+}
+
+.auth-card p {
+  font-size: 14px;
+  color: #687187;
+  margin: 0 0 24px;
+  line-height: 1.6;
+}
+
+.auth-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #17213a;
+}
+
+.auth-card input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #cbd1df;
+  border-radius: 9px;
+  background: #fff;
+  color: #17213a;
+  font: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.auth-card input:focus {
+  outline: none;
+  border-color: #4c60e8;
+  ring: 2px;
+}
+
+.auth-card button[type="submit"] {
+  width: 100%;
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #4c60e8;
+  color: #fff;
+  font: 700 14px "DM Sans", Arial, sans-serif;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: background 0.2s;
+}
+
+.auth-card button[type="submit"]:hover {
+  background: #3549cb;
+}
+
+.auth-card .auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0;
+  font-size: 11px;
+  color: #687187;
+}
+
+.auth-card .auth-divider::before,
+.auth-card .auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #d8deea;
+}
+
+.auth-card .auth-footer {
+  font-size: 13px;
+  color: #687187;
+  text-align: center;
+  margin-top: 16px;
+}
+
+.auth-card .auth-footer a {
+  color: #4c60e8;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.auth-card .auth-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 32px 24px;
+  }
+}
