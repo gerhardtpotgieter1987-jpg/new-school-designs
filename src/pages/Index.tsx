@@ -31,7 +31,7 @@ const Index = () => {
 
   useEffect(() => {
     const src = "https://splitforms.com/embed.js";
-    if (!document.querySelector(`script[src=\\"${src}\\"`)) {
+    if (!document.querySelector(`script[src="${src}"]`)) {
       const script = document.createElement("script");
       script.src = src;
       script.async = true;
