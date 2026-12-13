@@ -7,10 +7,11 @@ const SITE_URL = "https://new-school-designs.vercel.app";
 export default function AuthPage() {
   const { path = "sign-in" } = useParams();
   const [searchParams] = useSearchParams();
+  const callbackPath = searchParams.get("callbackURL") === "/admin" ? "/admin" : "/";
   const redirectTo = path === "forgot-password"
     ? `${SITE_URL}/auth/reset-password`
-    : searchParams.get("callbackURL") === "/admin"
-      ? `${SITE_URL}/admin`
+    : path === "sign-in"
+      ? `${window.location.origin}${callbackPath}`
       : `${SITE_URL}/`;
 
   return (
