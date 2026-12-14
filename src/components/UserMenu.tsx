@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { authClient, useAuthSession } from "@/lib/auth-client";
 import { LogOut, User } from "lucide-react";
 
 export function UserMenu() {
   const { data: session, isPending } = useAuthSession();
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
 
   if (isPending) return null;
   if (!session?.user) return null;
@@ -17,6 +19,10 @@ export function UserMenu() {
         className="portal-button"
         aria-label="Customer portal"
         title="Customer portal"
+        onClick={(event) => {
+          event.stopPropagation();
+          navigate("/portal");
+        }}
       >
         <User size={18} />
         <span className="portal-label">Portal</span>
