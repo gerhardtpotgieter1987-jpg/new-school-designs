@@ -19,10 +19,20 @@ export default defineHandler(async (event) => {
     throw createError({ statusCode: 403, statusMessage: "Admin access required" });
   }
 
+  const dashboardQuery = async <T,>(label: string, query: Promise<T>): Promise<T> => {
+    try {
+      return await query;
+    } catch (error) {
+      const code = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? ` (${error.code})` : "";
+      console.error(`Admin dashboard ${label} query failed`, error);
+      throw createError({ statusCode: 500, statusMessage: `Admin dashboard could not load ${label}${code}.` });
+    }
+  };
+
   const [payments, leads, requests] = await Promise.all([
-    sql`SELECT id, customer_email, customer_name, phone, business_name, package_name, amount, currency, payment_status, paid_at, created_at FROM public.admin_payments ORDER BY created_at DESC LIMIT 100`,
-    sql`SELECT id, name, email, message, created_at FROM public.contact_submissions ORDER BY created_at DESC LIMIT 100`,
-    sql`SELECT request_number, user_id, business_name, contact_email, status, submitted_at, due_at, notification_sent FROM public.customer_requests ORDER BY submitted_at DESC LIMIT 100`,
+    dashboardQuery("payments", sql`SELECT id, customer_email, customer_name, phone, business_name, package_name, amount, currency, payment_status, paid_at, created_at FROM public.admin_payments ORDER BY created_at DESC LIMIT 100`),
+    dashboardQuery("contact submissions", sql`SELECT id, name, email, message, created_at FROM public.contact_submissions ORDER BY created_at DESC LIMIT 100`),
+    dashboardQuery("project requests", sql`SELECT request_number, user_id, business_name, contact_email, status, submitted_at, due_at, notification_sent FROM public.customer_requests ORDER BY submitted_at DESC LIMIT 100`),
   ]);
 
   return { admin: { name: session.user.name, email: session.user.email }, payments, leads, requests };
