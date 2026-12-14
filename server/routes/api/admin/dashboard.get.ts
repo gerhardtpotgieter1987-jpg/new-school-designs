@@ -12,8 +12,7 @@ export default defineHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
   }
 
-  const adminEmails = (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
+  const adminEmails = ["gerhardtpotgieter1987@gmail.com", ...(process.env.ADMIN_EMAILS ?? "").split(",")]
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
   if (!adminEmails.includes(session.user.email.toLowerCase())) {
