@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, CircleDollarSign, Inbox, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { authClient, useAuthSession } from "@/lib/auth-client";
 import "./admin.css";
+import "./admin-requests.css";
 
 type Payment = {
   id: number;
@@ -18,10 +19,23 @@ type Payment = {
   created_at: string;
 };
 type Lead = { id: number; name: string; email: string; message: string; created_at: string };
-type Dashboard = { admin: { name: string; email: string }; payments: Payment[]; leads: Lead[] };
+type ProjectRequest = { request_number: string; user_id: string; business_name: string; contact_email: string; status: string; submitted_at: string; due_at: string; notification_sent: boolean };
+type Dashboard = { admin: { name: string; email: string }; payments: Payment[]; leads: Lead[]; requests: ProjectRequest[] };
 
 const formatDate = (date: string | null) => date ? new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium" }).format(new Date(date)) : "—";
 const formatMoney = (amount: number | string, currency: string) => new Intl.NumberFormat("en-ZA", { style: "currency", currency }).format(Number(amount));
+const overdueWorkingDays = (dueAt: string) => {
+  const day = new Date(dueAt);
+  day.setUTCHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  let overdue = 0;
+  while (day < today) {
+    day.setUTCDate(day.getUTCDate() + 1);
+    if (day.getUTCDay() !== 0 && day.getUTCDay() !== 6) overdue++;
+  }
+  return overdue;
+};
 
 export default function Admin() {
   const { data: session, isPending } = useAuthSession();
@@ -64,6 +78,9 @@ export default function Admin() {
     <section className="admin-main"><div className="admin-heading"><div><span className="admin-kicker"><ShieldCheck size={15} /> PRIVATE WORKSPACE</span><h1>Good morning, {dashboard?.admin.name.split(" ")[0] ?? "Admin"}.</h1><p>Your business activity, all in one place.</p></div><button className="admin-refresh" onClick={() => void loadDashboard()} disabled={loading}><RefreshCw size={15} className={loading ? "spinning" : ""} /> Refresh</button></div>
       {error && <div className="admin-error" role="alert">{error}</div>}
       <div className="admin-stats"><article><span className="admin-stat-icon"><CircleDollarSign size={19} /></span><span className="admin-stat-label">Recorded revenue</span><strong>{formatMoney(revenue, "ZAR")}</strong><small>{dashboard?.payments.length ?? 0} successful payment{dashboard?.payments.length === 1 ? "" : "s"}</small></article><article><span className="admin-stat-icon"><Inbox size={19} /></span><span className="admin-stat-label">Stored enquiries</span><strong>{dashboard?.leads.length ?? 0}</strong><small>Contact submissions in Neon</small></article></div>
+      <section className="admin-panel"><div className="admin-panel-heading"><div><span className="admin-kicker">PROJECT INTAKE</span><h2>Customer requests</h2></div><span className="admin-count">{dashboard?.requests.length ?? 0} records</span></div>
+        {dashboard?.requests.length ? <div className="admin-table-wrap"><table><thead><tr><th>Request</th><th>Customer</th><th>Submitted</th><th>7-day target</th><th>Status</th></tr></thead><tbody>{dashboard.requests.map(request => { const overdue = request.status === "open" ? overdueWorkingDays(request.due_at) : 0; return <tr key={request.request_number}><td><strong>{request.request_number}</strong><small>{request.business_name}</small></td><td><strong>{request.contact_email}</strong></td><td>{formatDate(request.submitted_at)}</td><td>{formatDate(request.due_at)}</td><td><span className={overdue ? "admin-request-overdue" : "admin-paid"}>{overdue ? `Overdue ${overdue} workday${overdue === 1 ? "" : "s"}` : request.status}</span>{!request.notification_sent && <small>Email notification not confirmed</small>}</td></tr>; })}</tbody></table></div> : <div className="admin-empty"><span className="admin-empty-icon"><Inbox /></span><strong>No customer requests yet</strong><p>Project briefs submitted through the customer portal will be tracked here.</p></div>}
+      </section>
       <section className="admin-panel"><div className="admin-panel-heading"><div><span className="admin-kicker">PAYMENTS</span><h2>Recent transactions</h2></div><span className="admin-count">{dashboard?.payments.length ?? 0} records</span></div>
         {loading && !dashboard ? <div className="admin-empty">Loading transactions…</div> : dashboard?.payments.length ? <div className="admin-table-wrap"><table><thead><tr><th>Customer</th><th>Package</th><th>Date</th><th>Status</th><th className="amount-col">Amount</th></tr></thead><tbody>{dashboard.payments.map(payment => <tr key={payment.id}><td><strong>{payment.customer_name}</strong><small>{payment.customer_email}</small>{payment.business_name && <small>{payment.business_name}</small>}</td><td>{payment.package_name}</td><td>{formatDate(payment.paid_at ?? payment.created_at)}</td><td><span className="admin-paid">Paid</span></td><td className="amount-col">{formatMoney(payment.amount, payment.currency)}</td></tr>)}</tbody></table></div> : <div className="admin-empty"><span className="admin-empty-icon"><CircleDollarSign /></span><strong>No recorded payments yet</strong><p>Verified Paystack payments will appear here automatically.</p></div>}
       </section>
