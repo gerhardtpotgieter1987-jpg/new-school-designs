@@ -23,9 +23,10 @@ export default defineHandler(async (event) => {
     try {
       return await query;
     } catch (error) {
-      const code = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? ` (${error.code})` : "";
+      const details = error instanceof Error ? error.message.replace(/postgres(?:ql)?:\/\/[^\s]+/gi, "[database connection]").slice(0, 240) : "Unknown database error";
+      const code = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? ` ${error.code}:` : "";
       console.error(`Admin dashboard ${label} query failed`, error);
-      throw createError({ statusCode: 500, statusMessage: `Admin dashboard could not load ${label}${code}.` });
+      throw createError({ statusCode: 500, statusMessage: `Admin dashboard could not load ${label}.${code} ${details}` });
     }
   };
 
