@@ -49,9 +49,10 @@ export default function Admin() {
     setError("");
     try {
       const response = await fetch("/api/admin/dashboard");
+      const result = await response.json().catch(() => ({}));
       if (response.status === 403) throw new Error("This Neon account is not on the admin allowlist. Set ADMIN_EMAILS on the server to the email you use to sign in.");
-      if (!response.ok) throw new Error("Could not load the admin dashboard. Please try again.");
-      setDashboard(await response.json());
+      if (!response.ok) throw new Error(typeof result.statusMessage === "string" ? `${result.statusMessage} (HTTP ${response.status})` : typeof result.message === "string" ? `${result.message} (HTTP ${response.status})` : `Could not load the admin dashboard (HTTP ${response.status}). Please try again.`);
+      setDashboard(result);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load the admin dashboard.");
     } finally {
