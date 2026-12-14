@@ -6,7 +6,7 @@ import {
 } from "nitro/h3";
 import { getSessionFromCookie } from "../utils/session";
 
-const PUBLIC_PREFIXES = ["/api/auth/", "/auth/"];
+const PUBLIC_PREFIXES = ["/api/auth/", "/api/contact", "/auth/"];
 
 export default defineHandler(async (event) => {
   const pathname = getRequestURL(event).pathname;

@@ -30,47 +30,10 @@ const Index = () => {
   const { data: session } = useAuthSession();
 
   useEffect(() => {
-    const src = "https://splitforms.com/embed.js";
-    if (!document.querySelector(`script[src="${src}"]`)) {
-      const script = document.createElement("script");
-      script.src = src;
-      script.async = true;
-      document.body.appendChild(script);
-    }
     const payment = new URLSearchParams(window.location.search).get("payment");
     if (payment === "success") setPaymentNotice("Payment confirmed — thank you!");
     if (payment === "failed") setPaymentNotice("Payment wasn’t completed. You can try again or contact us on WhatsApp.");
     if (payment) window.history.replaceState({}, "", `${window.location.pathname}${window.location.hash}`);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    const payment = new URLSearchParams(window.location.search).get("payment");
-    if (payment === "success") {
-      const pending = localStorage.getItem("pendingSignup");
-      if (pending) {
-        const signup = JSON.parse(pending);
-        fetch("https://splitforms.com/api/submit", {
-          method: "POST",
-          body: JSON.stringify({
-            access_key: "5cc653e693054a9b9843586451e073fc",
-            subject: `New signup: ${signup.package}`,
-            name: signup.name,
-            email: signup.email,
-            phone: signup.phone,
-            business_name: signup.businessName,
-            package: signup.package,
-            payment_type: signup.paymentType,
-          }),
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-        }).then(() => {
-          if (!cancelled) localStorage.removeItem("pendingSignup");
-        });
-      }
-    }
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   async function startCheckout(event: React.FormEvent<HTMLFormElement>) {
@@ -132,17 +95,6 @@ const Index = () => {
       if (!response.ok || typeof result.authorization_url !== "string") {
         throw new Error(errorMessage);
       }
-      localStorage.setItem(
-        "pendingSignup",
-        JSON.stringify({
-          name: checkoutName,
-          email: checkoutEmail,
-          phone: checkoutPhone,
-          businessName: checkoutBusiness,
-          package: checkout?.label ?? "Website package",
-          paymentType: checkout?.subscription ? "Monthly maintenance subscription — R299/month" : "Once-off package payment",
-        })
-      );
       window.location.assign(result.authorization_url);
     } catch (error) {
       setCheckoutError(error instanceof Error ? error.message : "We couldn’t start checkout. Please try again.");
@@ -156,21 +108,15 @@ const Index = () => {
     setSendError("");
     const formElement = event.currentTarget;
     const data = new FormData(formElement);
-    data.set("access_key", "5cc653e693054a9b9843586451e073fc");
-    data.set("subject", "New contact form submission");
     try {
-      const response = await fetch("https://splitforms.com/api/submit", {
+      const response = await fetch("/api/contact", {
         method: "POST",
-        body: data,
-        headers: { Accept: "application/json" },
+        body: JSON.stringify(Object.fromEntries(data.entries())),
+        headers: { "Content-Type": "application/json" },
       });
       const result = await response.json();
       if (!response.ok || !result.success) {
-        throw new Error("Something went wrong. Try again.");
-      }
-      if (result.payment_url) {
-        window.location.href = result.payment_url;
-        return;
+        throw new Error(result.statusMessage ?? result.message ?? "Something went wrong. Try again.");
       }
       setSent(true);
       formElement.reset();
