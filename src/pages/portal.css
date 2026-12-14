@@ -22,8 +22,8 @@
 .portal-welcome h1 { font-size: clamp(42px, 7vw, 68px); line-height: 1.04; letter-spacing: -.065em; margin: 14px 0 18px; }
 .portal-welcome h1 em { font-family: 'Playfair Display', serif; color: var(--portal-blue); font-weight: 600; }
 .portal-welcome p { max-width: 470px; color: var(--portal-muted); font-size: 15px; line-height: 1.7; margin: 0; }
-.portal-welcome-mark { width: 150px; height: 150px; flex: none; border-radius: 50%; background: var(--portal-lime); color: var(--portal-ink); display: grid; place-content: center; justify-items: center; gap: 8px; transform: rotate(8deg); }
-.portal-welcome-mark span { font: 500 9px/1.35 'DM Mono', monospace; letter-spacing: .11em; text-align: center; }
+.portal-welcome-photo { width: 260px; height: 190px; flex: none; overflow: hidden; border-radius: 48% 12px 48% 12px; transform: rotate(3deg); box-shadow: 14px 14px 0 var(--portal-lime); }
+.portal-welcome-photo img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .project-form { max-width: 900px; margin: auto; }
 .portal-section { padding: 32px 0 42px; border-top: 1px solid var(--portal-line); }
 .portal-section-heading { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 27px; }
@@ -67,9 +67,7 @@
   .portal-secure { font-size: 0; }
   .portal-secure svg { width: 18px; height: 18px; }
   .portal-welcome { margin: 46px auto 40px; }
-  .portal-welcome-mark { width: 86px; height: 86px; }
-  .portal-welcome-mark svg { width: 27px; }
-  .portal-welcome-mark span { font-size: 7px; }
+  .portal-welcome-photo { width: 145px; height: 125px; }
   .portal-welcome p { font-size: 14px; }
   .portal-two-col { grid-template-columns: 1fr; }
   .portal-wide { grid-column: auto; }
@@ -80,7 +78,7 @@
   .portal-save { justify-content: center; }
 }
 @media (max-width: 390px) {
-  .portal-welcome-mark { display: none; }
+  .portal-welcome-photo { display: none; }
   .portal-home-link { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
