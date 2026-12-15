@@ -112,7 +112,7 @@ export default function Portal() {
     <form onSubmit={saveProject} className="project-form">
       <section className="portal-section"><div className="portal-section-heading"><span className="portal-step">01</span><div><h2>Tell us about your business</h2><p>A few essentials to help us get the foundations right.</p></div></div><div className="portal-fields portal-two-col">
         <label>Business or project name<input name="businessName" required maxLength={120} value={project.business_name} onChange={e=>setProject({...project,business_name:e.target.value})} placeholder="e.g. The Good Gather"/></label>
-        <label>Best email to reach you<input type="email" name="contactEmail" maxLength={254} value={project.contact_email} onChange={e=>setProject({...project,contact_email:e.target.value})} placeholder={session.user.email}/></label>
+        <label>Best email to reach you<input type="email" name="contactEmail" maxLength={254} value={project.contact_email} onChange={e=>setProject({...project,contact_email:e.target.value})} placeholder="example@yourdomain.com"/></label>
         <label className="portal-wide">What does your business do?<textarea name="websiteDescription" required maxLength={5000} rows={4} value={project.website_description} onChange={e=>setProject({...project,website_description:e.target.value})} placeholder="Tell us what you offer, what makes you different, and what visitors should know."/></label>
         <label className="portal-wide">Who are your ideal customers?<textarea name="targetAudience" maxLength={1500} rows={3} value={project.target_audience} onChange={e=>setProject({...project,target_audience:e.target.value})} placeholder="Describe the people you want to reach."/></label>
       </div></section>
