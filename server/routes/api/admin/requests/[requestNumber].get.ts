@@ -1,10 +1,23 @@
 import { defineHandler } from "nitro";
-import { createError, getRouterParam } from "nitro/h3";
+import { createError, getRequestHeader, getRequestURL, getRouterParam } from "nitro/h3";
 import { sql } from "../../../../utils/db";
-import { requireAdminAccess } from "../../../../utils/admin-access";
+import { getSessionFromCookie } from "../../../../utils/session";
 
 export default defineHandler(async (event) => {
-  await requireAdminAccess(event);
+  const session = await getSessionFromCookie(
+    getRequestHeader(event, "cookie") ?? null,
+    getRequestURL(event).protocol === "http:",
+  );
+  if (!session?.user) {
+    throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
+  }
+
+  const adminEmails = ["gerhardtpotgieter1987@gmail.com", ...(process.env.ADMIN_EMAILS ?? "").split(",")]
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  if (!adminEmails.includes(session.user.email.toLowerCase())) {
+    throw createError({ statusCode: 403, statusMessage: "Admin access required" });
+  }
 
   const requestNumber = getRouterParam(event, "requestNumber");
   if (!requestNumber) throw createError({ statusCode: 400, statusMessage: "Request number is required." });
