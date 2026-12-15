@@ -174,15 +174,26 @@ export default function Admin() {
                 </div>
                 {detailFiles.length ? (
                   <ul className="space-y-2">
-                    {detailFiles.map((file) => (
-                      <li key={file.id} className="flex items-center justify-between p-2 bg-background border rounded">
-                        <div className="flex items-center gap-2">
-                          <FileText size={14} className="text-muted-foreground" />
-                          <span className="text-sm truncate max-w-[200px]">{file.file_name}</span>
-                        </div>
-                        <a href={`/api/admin/files/${file.id}`} className="text-xs text-primary hover:text-primary/90 underline underline-offset-4">Download</a>
-                      </li>
-                    ))}
+                    {detailFiles.map((file) => {
+                      const isImage = String(file.content_type).startsWith("image/");
+                      return (
+                        <li key={file.id} className="flex items-center justify-between p-2 bg-background border rounded">
+                          <div className="flex items-center gap-3">
+                            {isImage ? (
+                              <img
+                                src={`/api/admin/files/${file.id}`}
+                                alt={file.file_name}
+                                className="w-10 h-10 object-cover rounded border border-gray-200"
+                              />
+                            ) : (
+                              <FileText size={14} className="text-muted-foreground" />
+                            )}
+                            <span className="text-sm truncate max-w-[200px]">{file.file_name}</span>
+                          </div>
+                          <a href={`/api/admin/files/${file.id}`} className="text-xs text-primary hover:text-primary/90 underline underline-offset-4">Download</a>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   <p className="text-sm text-muted-foreground">No files uploaded.</p>
