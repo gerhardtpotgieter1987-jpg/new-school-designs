@@ -1,5 +1,6 @@
 import { useParams, useSearchParams } from "react-router-dom";
 import { AuthView } from "@neondatabase/auth/react";
+import { BrandLogo } from "@/components/brand-logo";
 import "./auth.css";
 
 export default function AuthPage() {
@@ -15,6 +16,10 @@ export default function AuthPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
+        <div className="auth-brand">
+          <BrandLogo className="auth-logo" />
+          <span className="auth-tagline">New School Designs</span>
+        </div>
         <AuthView
           path={path}
           redirectTo={redirectTo}
