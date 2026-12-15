@@ -22,8 +22,9 @@ export default function Portal() {
 
   const loadProject = useCallback(async () => {
     const [projectResponse, requestResponse] = await Promise.all([fetch("/api/portal/project"), fetch("/api/portal/requests")]);
-    if (!projectResponse.ok || !requestResponse.ok) throw new Error("We couldn’t load your project details.");
-    const [projectResult, requestResult] = await Promise.all([projectResponse.json(), requestResponse.json()]);
+    const [projectResult, requestResult] = await Promise.all([projectResponse.json().catch(() => ({})), requestResponse.json().catch(() => ({}))]);
+    if (!projectResponse.ok) throw new Error(typeof projectResult.statusMessage === "string" ? `Project details: ${projectResult.statusMessage} (HTTP ${projectResponse.status})` : `Project details could not be loaded (HTTP ${projectResponse.status}).`);
+    if (!requestResponse.ok) throw new Error(typeof requestResult.statusMessage === "string" ? `Request tracker: ${requestResult.statusMessage} (HTTP ${requestResponse.status})` : `Request tracker could not be loaded (HTTP ${requestResponse.status}).`);
     setProject({ ...emptyProject, ...projectResult.project });
     setFiles(projectResult.files ?? []);
     setRequests(requestResult.requests ?? []);
