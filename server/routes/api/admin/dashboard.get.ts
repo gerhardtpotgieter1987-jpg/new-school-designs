@@ -30,11 +30,21 @@ export default defineHandler(async (event) => {
     }
   };
 
+  let paymentsTableMissing = false;
+  const paymentsQuery = sql`SELECT id, customer_email, customer_name, phone, business_name, package_name, amount, currency, payment_status, paid_at, created_at FROM public.admin_payments ORDER BY created_at DESC LIMIT 100`.catch((error) => {
+    const code = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? error.code : "";
+    if (code === "42P01" || (error instanceof Error && error.message.includes('relation "public.admin_payments" does not exist'))) {
+      paymentsTableMissing = true;
+      return [];
+    }
+    throw error;
+  });
+
   const [payments, leads, requests] = await Promise.all([
-    dashboardQuery("payments", sql`SELECT id, customer_email, customer_name, phone, business_name, package_name, amount, currency, payment_status, paid_at, created_at FROM public.admin_payments ORDER BY created_at DESC LIMIT 100`),
+    dashboardQuery("payments", paymentsQuery),
     dashboardQuery("contact submissions", sql`SELECT id, name, email, message, created_at FROM public.contact_submissions ORDER BY created_at DESC LIMIT 100`),
     dashboardQuery("project requests", sql`SELECT request_number, user_id, business_name, contact_email, status, submitted_at, due_at, notification_sent FROM public.customer_requests ORDER BY submitted_at DESC LIMIT 100`),
   ]);
 
-  return { admin: { name: session.user.name, email: session.user.email }, payments, leads, requests };
+  return { admin: { name: session.user.name, email: session.user.email }, payments, leads, requests, warnings: paymentsTableMissing ? ["Payment records are unavailable because the live Neon branch does not have the admin_payments table."] : [] };
 });
