@@ -23,6 +23,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <NeonAuthUIProvider
       authClient={authClient}
       defaultTheme="light"
+      signUp={false}
       navigate={(href) => followAuthUrl(href)}
       replace={(href) => followAuthUrl(href, true)}
       Link={({ href, ...props }) => <RouterLink to={href} {...props} />}

@@ -31,7 +31,7 @@ export default function Portal() {
   }, []);
 
   useEffect(() => {
-    if (!isPending && !session?.user) navigate("/auth/sign-in", { replace: true });
+    if (!isPending && !session?.user) navigate("/portal/sign-in", { replace: true });
   }, [isPending, session, navigate]);
 
   useEffect(() => {

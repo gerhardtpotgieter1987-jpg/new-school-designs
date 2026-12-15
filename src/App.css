@@ -41,6 +41,7 @@ body{background:var(--paper)}
 .checkout-dialog{position:relative;width:min(100%,480px);max-height:min(90vh,760px);overflow:auto;padding:32px;background:var(--paper);color:var(--ink);border-radius:18px;display:grid;gap:16px;box-shadow:0 24px 80px #0a10264d}
 .checkout-dialog h3{font-size:32px;letter-spacing:-.05em;margin:0}
 .checkout-dialog>p{margin:0;color:#5f687d;font-size:14px}
+.checkout-portal-note{background:#eef1ff;border:1px solid #d5dcff;border-radius:12px;padding:12px 14px;color:#3549cb!important;font-weight:600}
 .checkout-dialog label{display:grid;gap:7px;font-size:12px;font-weight:700}
 .checkout-dialog input{width:100%;padding:13px 14px;border:1px solid #cbd1df;border-radius:9px;background:white;color:var(--ink);font:inherit}
 .checkout-dialog .button-primary{width:100%;margin-top:2px}

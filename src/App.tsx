@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import AuthPage from "./pages/auth/AuthPage";
+import PortalSignInPage from "./pages/auth/PortalSignInPage";
+import AdminSignInPage from "./pages/auth/AdminSignInPage";
 import Portal from "./pages/portal";
 import Admin from "./pages/Admin";
 import { AuthProvider } from "@/components/AuthProvider";
@@ -21,6 +23,8 @@ const App = () => (
         <AuthProvider>
           <Routes>
             <Route path="/" element={<Index />} />
+            <Route path="/portal/sign-in" element={<PortalSignInPage />} />
+            <Route path="/admin/sign-in" element={<AdminSignInPage />} />
             <Route path="/auth/:path" element={<AuthPage />} />
             <Route path="/portal" element={<Portal />} />
             <Route path="/admin" element={<Admin />} />

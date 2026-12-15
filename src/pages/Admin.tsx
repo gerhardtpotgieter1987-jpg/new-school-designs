@@ -90,7 +90,7 @@ export default function Admin() {
   useEffect(() => {
     if (isPending) return;
     if (!session?.user) {
-      navigate("/auth/sign-in?callbackURL=/admin", { replace: true });
+      navigate("/admin/sign-in", { replace: true });
       return;
     }
     void loadDashboard();
