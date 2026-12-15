@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, CircleDollarSign, Inbox, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CircleDollarSign, FileText, Inbox, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { authClient, useAuthSession } from "@/lib/auth-client";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import "./admin.css";
 import "./admin-requests.css";
 
@@ -43,6 +45,10 @@ export default function Admin() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [openRequestId, setOpenRequestId] = useState<string | null>(null);
+  const [requestDetail, setRequestDetail] = useState<any>(null);
+  const [detailFiles, setDetailFiles] = useState<any[]>([]);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   async function loadDashboard() {
     setLoading(true);
@@ -57,6 +63,23 @@ export default function Admin() {
       setError(cause instanceof Error ? cause.message : "Could not load the admin dashboard.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function openRequestDetail(requestNumber: string) {
+    setDetailLoading(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/requests/${requestNumber}`);
+      if (!response.ok) throw new Error(`Could not load request details (HTTP ${response.status}).`);
+      const result = await response.json();
+      setRequestDetail(result.request);
+      setDetailFiles(result.files ?? []);
+      setOpenRequestId(requestNumber);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load request details.");
+    } finally {
+      setDetailLoading(false);
     }
   }
 
@@ -81,7 +104,7 @@ export default function Admin() {
       {dashboard?.warnings.map(warning => <div className="admin-error" role="status" key={warning}>{warning}</div>)}
       <div className="admin-stats"><article><span className="admin-stat-icon"><CircleDollarSign size={19} /></span><span className="admin-stat-label">Recorded revenue</span><strong>{formatMoney(revenue, "ZAR")}</strong><small>{dashboard?.payments.length ?? 0} successful payment{dashboard?.payments.length === 1 ? "" : "s"}</small></article><article><span className="admin-stat-icon"><Inbox size={19} /></span><span className="admin-stat-label">Stored enquiries</span><strong>{dashboard?.leads.length ?? 0}</strong><small>Contact submissions in Neon</small></article></div>
       <section className="admin-panel"><div className="admin-panel-heading"><div><span className="admin-kicker">PROJECT INTAKE</span><h2>Customer requests</h2></div><span className="admin-count">{dashboard?.requests.length ?? 0} records</span></div>
-        {dashboard?.requests.length ? <div className="admin-table-wrap"><table><thead><tr><th>Request</th><th>Customer</th><th>Submitted</th><th>7-day target</th><th>Status</th></tr></thead><tbody>{dashboard.requests.map(request => { const overdue = request.status === "open" ? overdueWorkingDays(request.due_at) : 0; return <tr key={request.request_number}><td><strong>{request.request_number}</strong><small>{request.business_name}</small></td><td><strong>{request.contact_email}</strong></td><td>{formatDate(request.submitted_at)}</td><td>{formatDate(request.due_at)}</td><td><span className={overdue ? "admin-request-overdue" : "admin-paid"}>{overdue ? `Overdue ${overdue} workday${overdue === 1 ? "" : "s"}` : request.status}</span>{!request.notification_sent && <small>Email notification not confirmed</small>}</td></tr>; })}</tbody></table></div> : <div className="admin-empty"><span className="admin-empty-icon"><Inbox /></span><strong>No customer requests yet</strong><p>Project briefs submitted through the customer portal will be tracked here.</p></div>}
+        {dashboard?.requests.length ? <div className="admin-table-wrap"><table><thead><tr><th>Request</th><th>Customer</th><th>Submitted</th><th>7-day target</th><th>Status</th></tr></thead><tbody>{dashboard.requests.map(request => { const overdue = request.status === "open" ? overdueWorkingDays(request.due_at) : 0; return <tr key={request.request_number}><td><strong>{request.request_number}</strong><button onClick={() => void openRequestDetail(request.request_number)} className="admin-open-btn">Open</button><small>{request.business_name}</small></td><td><strong>{request.contact_email}</strong></td><td>{formatDate(request.submitted_at)}</td><td>{formatDate(request.due_at)}</td><td><span className={overdue ? "admin-request-overdue" : "admin-paid"}>{overdue ? `Overdue ${overdue} workday${overdue === 1 ? "" : "s"}` : request.status}</span>{!request.notification_sent && <small>Email notification not confirmed</small>}</td></tr>; })}</tbody></table></div> : <div className="admin-empty"><span className="admin-empty-icon"><Inbox /></span><strong>No customer requests yet</strong><p>Project briefs submitted through the customer portal will be tracked here.</p></div>}
       </section>
       <section className="admin-panel"><div className="admin-panel-heading"><div><span className="admin-kicker">PAYMENTS</span><h2>Recent transactions</h2></div><span className="admin-count">{dashboard?.payments.length ?? 0} records</span></div>
         {loading && !dashboard ? <div className="admin-empty">Loading transactions…</div> : dashboard?.payments.length ? <div className="admin-table-wrap"><table><thead><tr><th>Customer</th><th>Package</th><th>Date</th><th>Status</th><th className="amount-col">Amount</th></tr></thead><tbody>{dashboard.payments.map(payment => <tr key={payment.id}><td><strong>{payment.customer_name}</strong><small>{payment.customer_email}</small>{payment.business_name && <small>{payment.business_name}</small>}</td><td>{payment.package_name}</td><td>{formatDate(payment.paid_at ?? payment.created_at)}</td><td><span className="admin-paid">Paid</span></td><td className="amount-col">{formatMoney(payment.amount, payment.currency)}</td></tr>)}</tbody></table></div> : <div className="admin-empty"><span className="admin-empty-icon"><CircleDollarSign /></span><strong>No recorded payments yet</strong><p>Verified Paystack payments will appear here automatically.</p></div>}
@@ -90,6 +113,84 @@ export default function Admin() {
         {dashboard?.leads.length ? <div className="admin-table-wrap"><table><thead><tr><th>Contact</th><th>Message</th><th>Date</th></tr></thead><tbody>{dashboard.leads.map(lead => <tr key={lead.id}><td><strong>{lead.name}</strong><small>{lead.email}</small></td><td className="admin-message">{lead.message}</td><td>{formatDate(lead.created_at)}</td></tr>)}</tbody></table></div> : <div className="admin-empty"><span className="admin-empty-icon"><Inbox /></span><strong>No enquiries stored in Neon</strong><p>Contact form delivery currently goes through Splitforms, so check its inbox for new enquiries.</p></div>}
       </section>
       <footer className="admin-footnote">Access is restricted to the admin email allowlist configured on the server.</footer>
+      {openRequestId && requestDetail && (
+        <Dialog open={!!openRequestId} onOpenChange={(open) => { if (!open) { setOpenRequestId(null); setRequestDetail(null); setDetailFiles([]); } }}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Request {requestDetail.request_number}</DialogTitle>
+              <DialogDescription>
+                {requestDetail.business_name} • {requestDetail.contact_email}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div className="bg-muted p-3 rounded-lg">
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider">Status</div>
+                  <div className="font-medium">{requestDetail.status}</div>
+                </div>
+                <div className="bg-muted p-3 rounded-lg">
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider">Submitted</div>
+                  <div className="font-medium">{formatDate(requestDetail.submitted_at)}</div>
+                </div>
+                <div className="bg-muted p-3 rounded-lg">
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider">7-day target</div>
+                  <div className="font-medium">{formatDate(requestDetail.due_at)}</div>
+                </div>
+                <div className="bg-muted p-3 rounded-lg">
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider">Notification</div>
+                  <div className="font-medium">{requestDetail.notification_sent ? "Confirmed" : "Not confirmed"}</div>
+                </div>
+              </div>
+              <div className="bg-muted p-4 rounded-lg">
+                <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Business description</div>
+                <p className="text-sm">{requestDetail.request_details?.websiteDescription || "Not provided"}</p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-muted p-4 rounded-lg">
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Target audience</div>
+                  <p className="text-sm">{requestDetail.request_details?.targetAudience || "Not provided"}</p>
+                </div>
+                <div className="bg-muted p-4 rounded-lg">
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages / sections</div>
+                  <p className="text-sm">{requestDetail.request_details?.pagesNeeded || "Not provided"}</p>
+                </div>
+              </div>
+              <div className="bg-muted p-4 rounded-lg">
+                <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Style &amp; references</div>
+                <p className="text-sm">{requestDetail.request_details?.styleReferences || "Not provided"}</p>
+              </div>
+              <div className="bg-muted p-4 rounded-lg">
+                <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Features &amp; forms</div>
+                <p className="text-sm">{requestDetail.request_details?.requiredFeatures || "Not provided"}</p>
+              </div>
+              <div className="bg-muted p-4 rounded-lg">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider">Uploaded files</div>
+                  <span className="text-xs font-medium">{detailFiles.length}</span>
+                </div>
+                {detailFiles.length ? (
+                  <ul className="space-y-2">
+                    {detailFiles.map((file) => (
+                      <li key={file.id} className="flex items-center justify-between p-2 bg-background border rounded">
+                        <div className="flex items-center gap-2">
+                          <FileText size={14} className="text-muted-foreground" />
+                          <span className="text-sm truncate max-w-[200px]">{file.file_name}</span>
+                        </div>
+                        <a href={`/api/admin/files/${file.id}`} className="text-xs text-primary hover:text-primary/90 underline underline-offset-4">Download</a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No files uploaded.</p>
+                )}
+              </div>
+            </div>
+            <DialogFooter>
+              <Button onClick={() => setOpenRequestId(null)}>Close</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </section>
   </main>;
 }
