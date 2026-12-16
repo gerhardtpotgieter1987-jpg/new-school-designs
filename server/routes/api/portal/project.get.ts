@@ -24,7 +24,11 @@ export default defineHandler(async (event) => {
     typeof project?.contact_email === "string" && project.contact_email.length > 0
       ? (payments[0]?.package_name as string | undefined)
       : undefined;
-  const pageLimit = packageName ? PAGE_LIMITS[packageName] : 1;
+  // Testing override: give this email the Pro tier (5 pages)
+  const testOverrideEmail = "gerhardtpotgieter1987@gmail.com";
+  const effectivePackageName =
+    userEmail === testOverrideEmail ? "Pro" : packageName;
+  const pageLimit = effectivePackageName ? PAGE_LIMITS[effectivePackageName] : 1;
 
   return {
     project,
