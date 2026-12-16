@@ -30,7 +30,6 @@ export default function AdminSignInPage() {
         <AuthView
           path="sign-in"
           redirectTo={`${window.location.origin}/admin`}
-          credentials={{ forgotPassword: true }}
         />
 
         <p className="auth-admin-note">

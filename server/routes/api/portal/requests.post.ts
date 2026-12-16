@@ -3,7 +3,15 @@ import { createError, readBody } from "nitro/h3";
 import { sql } from "../../../utils/db";
 
 const SPLITFORMS_ACCESS_KEY = "5cc653e693054a9b9843586451e073fc";
-const fields = ["businessName", "websiteDescription", "targetAudience", "pagesNeeded", "styleReferences", "requiredFeatures", "contactEmail"] as const;
+const fields = [
+  "businessName",
+  "websiteDescription",
+  "targetAudience",
+  "pagesNeeded",
+  "styleReferences",
+  "requiredFeatures",
+  "contactEmail",
+] as const;
 const limits = [120, 5000, 1500, 1500, 2000, 3000, 254];
 
 function addWorkingDays(date: Date, count: number) {
@@ -20,10 +28,13 @@ function addWorkingDays(date: Date, count: number) {
 export default defineHandler(async (event) => {
   const userId = event.context.userId as string;
   const body = await readBody<Record<string, unknown>>(event);
-  const values = fields.map((field) => typeof body?.[field] === "string" ? (body[field] as string).trim() : "");
+  const values = fields.map(
+    (field) => (typeof body?.[field] === "string" ? (body[field] as string).trim() : ""),
+  );
   if (values.some((value, index) => value.length > limits[index])) {
     throw createError({ statusCode: 400, statusMessage: "One or more fields exceed the allowed length." });
   }
+
   const [businessName, websiteDescription, targetAudience, pagesNeeded, styleReferences, requiredFeatures, providedEmail] = values;
   const email = providedEmail || (typeof body?.accountEmail === "string" ? body.accountEmail.trim() : "");
   if (!businessName || !websiteDescription || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -32,7 +43,25 @@ export default defineHandler(async (event) => {
 
   const uploadedFiles = await sql`SELECT file_name FROM public.customer_project_files WHERE user_id = ${userId} ORDER BY created_at DESC`;
   const fileNames = uploadedFiles.map((file) => String(file.file_name));
-  const details = { businessName, websiteDescription, targetAudience, pagesNeeded, styleReferences, requiredFeatures, uploadedFiles: fileNames };
+
+  // Parse pages_needed as JSON if possible, otherwise keep as raw string.
+  let pagesDetails: unknown = pagesNeeded;
+  try {
+    const parsed = JSON.parse(pagesNeeded);
+    if (Array.isArray(parsed)) pagesDetails = parsed;
+  } catch {
+    // Not JSON — keep the raw string.
+  }
+
+  const details = {
+    businessName,
+    websiteDescription,
+    targetAudience,
+    pages: pagesDetails,
+    styleReferences,
+    requiredFeatures,
+    uploadedFiles: fileNames,
+  };
   const dueAt = addWorkingDays(new Date(), 7);
   const [inserted] = await sql`INSERT INTO public.customer_requests (user_id, business_name, contact_email, request_details, due_at) VALUES (${userId}, ${businessName}, ${email}, ${JSON.stringify(details)}, ${dueAt.toISOString()}) RETURNING id, submitted_at, due_at, status`;
   const [request] = await sql`UPDATE public.customer_requests SET request_number = 'NSD-' || to_char(submitted_at AT TIME ZONE 'UTC', 'YYYY') || '-' || lpad(id::text, 6, '0') WHERE id = ${inserted.id} RETURNING request_number, business_name, contact_email, status, submitted_at, due_at, notification_sent`;
@@ -46,7 +75,7 @@ export default defineHandler(async (event) => {
     "",
     `Business description:\n${websiteDescription}`,
     `Target audience:\n${targetAudience || "Not provided"}`,
-    `Pages or sections:\n${pagesNeeded || "Not provided"}`,
+    `Pages:\n${pagesNeeded || "Not provided"}`,
     `Style and references:\n${styleReferences || "Not provided"}`,
     `Features and forms:\n${requiredFeatures || "Not provided"}`,
     `Uploaded reference files:\n${fileNames.length ? fileNames.join("\n") : "None"}`,

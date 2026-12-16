@@ -30,4 +30,5 @@ export default defineHandler(async (event) => {
   }
 
   event.context.userId = session.user.id;
+  event.context.userEmail = session.user.email;
 });

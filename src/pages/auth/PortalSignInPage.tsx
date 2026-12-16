@@ -30,7 +30,6 @@ export default function PortalSignInPage() {
         <AuthView
           path="sign-in"
           redirectTo={`${window.location.origin}/portal`}
-          credentials={{ forgotPassword: true }}
         />
 
         <div className="auth-portal-note">

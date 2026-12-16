@@ -7,12 +7,18 @@ import "./portal.css";
 type Project = { business_name: string; website_description: string; target_audience: string; pages_needed: string; style_references: string; required_features: string; contact_email: string; updated_at: string };
 type ProjectFile = { id: number; file_name: string; content_type: string; created_at: string };
 type ProjectRequest = { request_number: string; business_name: string; contact_email: string; status: string; submitted_at: string; due_at: string; notification_sent: boolean };
+type Page = { title: string; sections: { title: string }[] };
+type PortalProjectResult = { project: Project | null; files: ProjectFile[]; packageName?: string; pageLimit?: number };
+
 const emptyProject: Project = { business_name: "", website_description: "", target_audience: "", pages_needed: "", style_references: "", required_features: "", contact_email: "", updated_at: "" };
 
 export default function Portal() {
   const { data: session, isPending } = useAuthSession();
   const navigate = useNavigate();
   const [project, setProject] = useState(emptyProject);
+  const [pages, setPages] = useState<Page[]>([]);
+  const [pageLimit, setPageLimit] = useState(1);
+  const [packageName, setPackageName] = useState<string | undefined>(undefined);
   const [files, setFiles] = useState<ProjectFile[]>([]);
   const [requests, setRequests] = useState<ProjectRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,12 +28,28 @@ export default function Portal() {
 
   const loadProject = useCallback(async () => {
     const [projectResponse, requestResponse] = await Promise.all([fetch("/api/portal/project"), fetch("/api/portal/requests")]);
-    const [projectResult, requestResult] = await Promise.all([projectResponse.json().catch(() => ({})), requestResponse.json().catch(() => ({}))]);
+    const [projectResult, requestResult] = await Promise.all([projectResponse.json().catch(() => ({}) as PortalProjectResult), requestResponse.json().catch(() => ({}))]);
     if (!projectResponse.ok) throw new Error(typeof projectResult.statusMessage === "string" ? `Project details: ${projectResult.statusMessage} (HTTP ${projectResponse.status})` : `Project details could not be loaded (HTTP ${projectResponse.status}).`);
     if (!requestResponse.ok) throw new Error(typeof requestResult.statusMessage === "string" ? `Request tracker: ${requestResult.statusMessage} (HTTP ${requestResponse.status})` : `Request tracker could not be loaded (HTTP ${requestResponse.status}).`);
     setProject({ ...emptyProject, ...projectResult.project });
     setFiles(projectResult.files ?? []);
     setRequests(requestResult.requests ?? []);
+    setPackageName(projectResult.packageName);
+    setPageLimit(projectResult.pageLimit ?? 1);
+
+    let initialPages: Page[] = [];
+    try {
+      const parsed = JSON.parse(projectResult.project?.pages_needed || "[]");
+      if (Array.isArray(parsed)) initialPages = parsed;
+    } catch {
+      if (projectResult.project?.pages_needed) {
+        initialPages = [{ title: projectResult.project.pages_needed, sections: [] }];
+      }
+    }
+    while (initialPages.length < pageLimit) {
+      initialPages.push({ title: "", sections: [] });
+    }
+    setPages(initialPages.slice(0, pageLimit));
   }, []);
 
   useEffect(() => {
@@ -40,10 +62,51 @@ export default function Portal() {
       .finally(() => setLoading(false));
   }, [session, loadProject]);
 
+  function updatePageTitle(index: number, value: string) {
+    setPages(current => {
+      const next = [...current];
+      next[index] = { ...next[index], title: value };
+      return next;
+    });
+  }
+
+  function updateSectionTitle(pageIndex: number, sectionIndex: number, value: string) {
+    setPages(current => {
+      const next = [...current];
+      next[pageIndex] = { ...next[pageIndex], sections: [...next[pageIndex].sections] };
+      next[pageIndex].sections[sectionIndex] = { ...next[pageIndex].sections[sectionIndex], title: value };
+      return next;
+    });
+  }
+
+  function addSection(pageIndex: number) {
+    setPages(current => {
+      const next = [...current];
+      next[pageIndex] = { ...next[pageIndex], sections: [...next[pageIndex].sections, { title: "" }] };
+      return next;
+    });
+  }
+
+  function removeSection(pageIndex: number, sectionIndex: number) {
+    setPages(current => {
+      const next = [...current];
+      next[pageIndex] = { ...next[pageIndex], sections: next[pageIndex].sections.filter((_, i) => i !== sectionIndex) };
+      return next;
+    });
+  }
+
   async function saveProject(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true); setError(""); setNotice("");
-    const body = Object.fromEntries(new FormData(event.currentTarget).entries());
+    const body = {
+      businessName: project.business_name,
+      websiteDescription: project.website_description,
+      targetAudience: project.target_audience,
+      pagesNeeded: JSON.stringify(pages),
+      styleReferences: project.style_references,
+      requiredFeatures: project.required_features,
+      contactEmail: project.contact_email,
+    };
     try {
       const saveResponse = await fetch("/api/portal/project", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const saveResult = await saveResponse.json();
@@ -116,17 +179,45 @@ export default function Portal() {
         <label className="portal-wide">What does your business do?<textarea name="websiteDescription" required maxLength={5000} rows={4} value={project.website_description} onChange={e=>setProject({...project,website_description:e.target.value})} placeholder="Tell us what you offer, what makes you different, and what visitors should know."/></label>
         <label className="portal-wide">Who are your ideal customers?<textarea name="targetAudience" maxLength={1500} rows={3} value={project.target_audience} onChange={e=>setProject({...project,target_audience:e.target.value})} placeholder="Describe the people you want to reach."/></label>
       </div></section>
-      <section className="portal-section"><div className="portal-section-heading"><span className="portal-step">02</span><div><h2>Shape your website</h2><p>What should your online home include and feel like?</p></div></div><div className="portal-fields portal-two-col">
-        <label>Pages or sections<textarea name="pagesNeeded" maxLength={1500} rows={3} value={project.pages_needed} onChange={e=>setProject({...project,pages_needed:e.target.value})} placeholder="Home, About, Services, Contact…"/></label>
+      <section className="portal-section"><div className="portal-section-heading"><span className="portal-step">02</span><div><h2>Shape your website</h2><p>Your {packageName} plan includes {pageLimit} page{pageLimit === 1 ? "" : "s"}. Give each page a title and add the sections you want on it.</p></div></div>
+        <div className="portal-pages">
+          {Array.from({ length: pageLimit }).map((_, pageIndex) => (
+            <div key={pageIndex} className="portal-page-card">
+              <div className="portal-page-header">
+                <span className="portal-page-number">Page {pageIndex + 1}</span>
+                <textarea
+                  value={pages[pageIndex]?.title ?? ""}
+                  onChange={e => updatePageTitle(pageIndex, e.target.value)}
+                  maxLength={120}
+                  rows={1}
+                  placeholder="Page title (e.g. Home, About, Services)"
+                />
+              </div>
+              <div className="portal-page-sections">
+                {pages[pageIndex]?.sections.map((section, sectionIndex) => (
+                  <div key={sectionIndex} className="portal-section-row">
+                    <input
+                      value={section.title}
+                      onChange={e => updateSectionTitle(pageIndex, sectionIndex, e.target.value)}
+                      placeholder="Section (e.g. Hero, Our Story, Pricing)"
+                    />
+                    <button type="button" className="portal-remove-section" aria-label="Remove section" onClick={() => removeSection(pageIndex, sectionIndex)}>×</button>
+                  </div>
+                ))}
+                <button type="button" className="portal-add-section" onClick={() => addSection(pageIndex)}>+ Add section</button>
+              </div>
+            </div>
+          ))}
+        </div>
         <label>Look, feel & inspiration<textarea name="styleReferences" maxLength={2000} rows={3} value={project.style_references} onChange={e=>setProject({...project,style_references:e.target.value})} placeholder="Colours, styles, or websites you love."/></label>
         <label className="portal-wide">Features or forms you need<textarea name="requiredFeatures" maxLength={3000} rows={3} value={project.required_features} onChange={e=>setProject({...project,required_features:e.target.value})} placeholder="Contact form, booking request, newsletter signup, quote form… What should each form ask?"/></label>
-      </div></section>
+      </section>
       <section className="portal-section"><div className="portal-section-heading"><span className="portal-step">03</span><div><h2>Share your photos & files</h2><p>Upload logos, product photos, team pictures, or documents. JPG, PNG, WebP, GIF, and PDF · up to 5 MB each.</p></div></div>
         <label className="portal-upload"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" multiple onChange={uploadFiles}/><span className="portal-upload-icon"><ImagePlus size={21}/></span><strong>Choose files to upload</strong><span>or tap here to browse your device</span></label>
         {files.length > 0 && <div className="portal-files">{files.map(file=><div className="portal-file" key={file.id}>{file.content_type.startsWith("image/")?<img src={`/api/portal/files/${file.id}`} alt=""/>:<span className="portal-file-pdf"><FileText size={20}/></span>}<a href={`/api/portal/files/${file.id}`} target="_blank" rel="noreferrer" className="portal-file-name">{file.file_name}</a><button type="button" aria-label={`Remove ${file.file_name}`} onClick={()=>removeFile(file.id)}><Trash2 size={16}/></button></div>)}</div>}
       </section>
       {error && <p className="portal-message portal-error" role="alert">{error}</p>}{notice && <p className="portal-message portal-success" role="status"><Check size={17}/>{notice}</p>}
-      <div className="portal-save-row"><span>Your information is private and only visible to you and our team. We’ll email your request details after submission.</span><button className="portal-save" disabled={saving}><Save size={17}/>{saving?"Submitting…":"Submit project request"}</button></div>
+      <div className="portal-save-row"><span>Your information is private and only visible to you and our team. We’ll email your request details after submission.</span><button className="portal-save" disabled={saving}><Save size={17} />{saving ? "Submitting…" : "Submit project request"}</button></div>
     </form>
   </main>;
 }

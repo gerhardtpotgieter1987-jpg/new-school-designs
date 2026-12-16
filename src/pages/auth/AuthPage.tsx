@@ -40,7 +40,6 @@ export default function AuthPage() {
         <AuthView
           path={path}
           redirectTo={redirectTo}
-          credentials={{ forgotPassword: true }}
         />
       </div>
     </div>
