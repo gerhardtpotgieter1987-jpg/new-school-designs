@@ -209,8 +209,8 @@ export default function Portal() {
             </div>
           ))}
         </div>
-        <label>Look, feel & inspiration<textarea name="styleReferences" maxLength={2000} rows={3} value={project.style_references} onChange={e=>setProject({...project,style_references:e.target.value})} placeholder="Colours, styles, or websites you love."/></label>
-        <label className="portal-wide">Features or forms you need<textarea name="requiredFeatures" maxLength={3000} rows={3} value={project.required_features} onChange={e=>setProject({...project,required_features:e.target.value})} placeholder="Contact form, booking request, newsletter signup, quote form… What should each form ask?"/></label>
+        <div className="portal-field-item"><label htmlFor="styleReferences">Look, feel & inspiration</label><textarea id="styleReferences" name="styleReferences" maxLength={2000} rows={3} value={project.style_references} onChange={e=>setProject({...project,style_references:e.target.value})} placeholder="Colours, styles, or websites you love."/></div>
+        <div className="portal-field-item portal-wide"><label htmlFor="requiredFeatures">Features or forms you need</label><textarea id="requiredFeatures" name="requiredFeatures" maxLength={3000} rows={3} value={project.required_features} onChange={e=>setProject({...project,required_features:e.target.value})} placeholder="Contact form, booking request, newsletter signup, quote form… What should each form ask?"/></div>
       </section>
       <section className="portal-section"><div className="portal-section-heading"><span className="portal-step">03</span><div><h2>Share your photos & files</h2><p>Upload logos, product photos, team pictures, or documents. JPG, PNG, WebP, GIF, and PDF · up to 5 MB each.</p></div></div>
         <label className="portal-upload"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" multiple onChange={uploadFiles}/><span className="portal-upload-icon"><ImagePlus size={21}/></span><strong>Choose files to upload</strong><span>or tap here to browse your device</span></label>
