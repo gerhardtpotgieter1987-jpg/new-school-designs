@@ -81,6 +81,7 @@ export default function Portal() {
 
   function addSection(pageIndex: number) {
     setPages(current => {
+      if (!current[pageIndex]) return current;
       const next = [...current];
       next[pageIndex] = { ...next[pageIndex], sections: [...next[pageIndex].sections, { title: "" }] };
       return next;
