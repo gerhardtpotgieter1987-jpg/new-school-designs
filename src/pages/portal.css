@@ -24,6 +24,16 @@
 .portal-welcome p { max-width: 470px; color: var(--portal-muted); font-size: 15px; line-height: 1.7; margin: 0; }
 .portal-welcome-photo { width: 48%; height: 400px; flex: none; overflow: hidden; border-radius: 48% 12px 48% 12px; transform: rotate(3deg); box-shadow: 14px 14px 0 var(--portal-lime); }
 .portal-welcome-photo img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.portal-layout { max-width: 1050px; margin: 0 auto; display: flex; gap: 32px; align-items: flex-start; }
+.portal-menu { width: 220px; flex: none; position: sticky; top: 24px; background: #fff; border: 1px solid var(--portal-line); border-radius: 14px; padding: 18px 14px; }
+.portal-menu-brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 16px; border-bottom: 1px solid var(--portal-line); margin-bottom: 14px; font-weight: 700; font-size: 14px; color: var(--portal-ink); }
+.portal-menu-brand svg { color: var(--portal-blue); }
+.portal-menu-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.portal-menu-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--portal-muted); font: 600 13px 'DM Sans', sans-serif; cursor: pointer; text-align: left; transition: background .18s, color .18s; }
+.portal-menu-item:hover { background: #eef1f8; color: var(--portal-ink); }
+.portal-menu-item-active { background: #eef1ff; color: var(--portal-blue); }
+.portal-menu-item-active:hover { background: #e3e8ff; color: var(--portal-blue); }
+.portal-content { flex: 1; min-width: 0; }
 .project-form { max-width: 900px; margin: auto; }
 .portal-section { padding: 32px 0 42px; border-top: 1px solid var(--portal-line); }
 .portal-section-heading { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 27px; }
@@ -78,6 +88,10 @@
   .portal-section-heading h2 { font-size: 18px; }
   .portal-save-row { align-items: stretch; flex-direction: column; }
   .portal-save { justify-content: center; }
+  .portal-layout { flex-direction: column; gap: 20px; }
+  .portal-menu { width: 100%; position: static; }
+  .portal-menu-list { flex-direction: row; flex-wrap: wrap; }
+  .portal-menu-item { width: auto; }
 }
 .portal-requests { max-width: 900px; margin: 0 auto 50px; }
 .portal-requests-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
