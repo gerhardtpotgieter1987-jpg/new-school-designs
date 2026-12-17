@@ -102,7 +102,7 @@ export default function Admin() {
 
   const revenue = dashboard?.payments.reduce((total, payment) => total + Number(payment.amount), 0) ?? 0;
   return <main className="admin-page">
-    <header className="admin-topbar"><Link to="/" className="admin-brand"><ArrowLeft size={17} /> New School Designs</Link><div className="admin-session"><span>{dashboard?.admin.email ?? session?.user.email}</span><button onClick={() => authClient.signOut()} aria-label="Sign out"><LogOut size={17} /></button></div></header>
+    <header className="admin-topbar"><Link to="/" className="admin-brand"><ArrowLeft size={17} /> New School Designs</Link><div className="admin-session"><span>{dashboard?.admin.email ?? session?.user.email}</span><button onClick={() => void authClient.signOut({})} aria-label="Sign out"><LogOut size={17} /></button></div></header>
     <section className="admin-main"><div className="admin-heading"><div><span className="admin-kicker"><ShieldCheck size={15} /> PRIVATE WORKSPACE</span><h1>Good morning, {dashboard?.admin.name.split(" ")[0] ?? "Admin"}.</h1><p>Your business activity, all in one place.</p></div><button className="admin-refresh" onClick={() => void loadDashboard()} disabled={loading}><RefreshCw size={15} className={loading ? "spinning" : ""} /> Refresh</button></div>
       {error && <div className="admin-error" role="alert">{error}</div>}
       {dashboard?.warnings.map(warning => <div className="admin-error" role="status" key={warning}>{warning}</div>)}

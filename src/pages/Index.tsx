@@ -24,6 +24,7 @@ const Index = () => {
   const [checkoutBusiness, setCheckoutBusiness] = useState("");
   const [checkoutPassword, setCheckoutPassword] = useState("");
   const [checkoutConfirmPassword, setCheckoutConfirmPassword] = useState("");
+  const [customAmount, setCustomAmount] = useState("");
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [paymentNotice, setPaymentNotice] = useState("");
@@ -75,7 +76,7 @@ const Index = () => {
     }
 
     try {
-      await authClient.signUp({
+      await authClient.signUp.email({
         email: checkoutEmail,
         password: checkoutPassword,
         name: checkoutName,

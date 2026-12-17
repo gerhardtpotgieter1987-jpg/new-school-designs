@@ -43,7 +43,7 @@ export function UserMenu() {
             className="portal-signout"
             onClick={(e) => {
               e.preventDefault();
-              authClient.signOut();
+              void authClient.signOut({});
               setOpen(false);
             }}
           >
