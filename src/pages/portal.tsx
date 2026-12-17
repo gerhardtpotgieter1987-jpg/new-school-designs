@@ -17,6 +17,7 @@ type MenuItem = { id: string; label: string; icon: React.ElementType };
 const MENU_ITEMS: MenuItem[] = [
   { id: "dashboard", label: "Dashboard", icon: Layout },
   { id: "new-site-form", label: "New Site Form", icon: FilePlus },
+  { id: "modifications", label: "Request Modifications", icon: FilePlus },
   { id: "requests", label: "My Requests", icon: List },
 ];
 
@@ -34,6 +35,9 @@ export default function Portal() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [modificationRequest, setModificationRequest] = useState("");
+  const [modifications, setModifications] = useState("");
+  const [modificationSaving, setModificationSaving] = useState(false);
 
   const loadProject = useCallback(async () => {
     const [projectResponse, requestResponse] = await Promise.all([fetch("/api/portal/project"), fetch("/api/portal/requests")]);
@@ -43,6 +47,7 @@ export default function Portal() {
     setProject({ ...emptyProject, ...projectResult.project });
     setFiles(projectResult.files ?? []);
     setRequests(requestResult.requests ?? []);
+    if (requestResult.requests?.length) setActiveMenu("requests");
     setPackageName(projectResult.packageName);
     setPageLimit(projectResult.pageLimit ?? 1);
 
@@ -126,10 +131,36 @@ export default function Portal() {
       const requestResult = await requestResponse.json();
       if (!requestResponse.ok) throw new Error(requestResult.statusMessage ?? requestResult.message ?? "Your brief was saved, but we couldn’t create the request.");
       setRequests(current => [requestResult.request, ...current]);
+      setActiveMenu("requests");
       setNotice(`Request ${requestResult.request.request_number} submitted. We’ll be in touch within 7 working days.${requestResult.request.notification_sent ? " Email notification sent." : " Email notification could not be confirmed; your request is still recorded."}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Couldn’t submit your project request.");
     } finally { setSaving(false); }
+  }
+
+  async function submitModifications(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setModificationSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/portal/requests/modifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestNumber: modificationRequest, modifications }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.statusMessage ?? result.message ?? "Couldn’t submit your modification request.");
+      setRequests(current => [result.request, ...current]);
+      setModifications("");
+      setModificationRequest("");
+      setActiveMenu("requests");
+      setNotice(`Modification request ${result.request.request_number} submitted. We’ll be in touch within 7 working days.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Couldn’t submit your modification request.");
+    } finally {
+      setModificationSaving(false);
+    }
   }
 
   async function uploadFiles(event: React.ChangeEvent<HTMLInputElement>) {
@@ -184,7 +215,7 @@ export default function Portal() {
       <nav className="portal-menu">
         <div className="portal-menu-brand"><User size={20} /><span>Your Project</span></div>
         <ul className="portal-menu-list">
-          {MENU_ITEMS.map(item => {
+          {MENU_ITEMS.filter(item => item.id === "new-site-form" ? requests.length === 0 : item.id === "modifications" ? requests.length > 0 : true).map(item => {
             const Icon = item.icon;
             return (
               <li key={item.id}>
@@ -251,6 +282,19 @@ export default function Portal() {
             </section>
             {error && <p className="portal-message portal-error" role="alert">{error}</p>}{notice && <p className="portal-message portal-success" role="status"><Check size={17}/>{notice}</p>}
             <div className="portal-save-row"><span>Your information is private and only visible to you and our team. We’ll email your request details after submission.</span><button className="portal-save" disabled={saving}><Save size={17} />{saving ? "Submitting…" : "Submit project request"}</button></div>
+          </form>
+        )}
+        {activeMenu === "modifications" && requests.length > 0 && (
+          <form className="project-form" onSubmit={submitModifications}>
+            <section className="portal-section">
+              <div className="portal-section-heading"><span className="portal-step">01</span><div><h2>What needs changing?</h2><p>Choose a project request and describe the updates you’d like us to make.</p></div></div>
+              <div className="portal-fields">
+                <label>Project request<select required value={modificationRequest} onChange={event => setModificationRequest(event.target.value)}><option value="">Select a request</option>{requests.map(request => <option key={request.request_number} value={request.request_number}>{request.request_number} — {request.business_name}</option>)}</select></label>
+                <label className="portal-wide">Modifications needed<textarea required maxLength={5000} rows={7} value={modifications} onChange={event => setModifications(event.target.value)} placeholder="Describe the changes you need, including which page or section they relate to." /></label>
+              </div>
+            </section>
+            {error && <p className="portal-message portal-error" role="alert">{error}</p>}
+            <div className="portal-save-row"><span>Your request will be added to My Requests and sent to our team.</span><button className="portal-save" disabled={modificationSaving}><Save size={17} />{modificationSaving ? "Submitting…" : "Submit modifications"}</button></div>
           </form>
         )}
         {activeMenu === "requests" && (
