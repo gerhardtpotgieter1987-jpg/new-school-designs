@@ -243,7 +243,7 @@ export default function Portal() {
       <nav className="portal-menu">
         <div className="portal-menu-brand"><User size={20} /><span>Your Project</span></div>
         <ul className="portal-menu-list">
-          {MENU_ITEMS.filter(item => item.id === "new-site-form" ? requests.length === 0 || !!editingRequestNumber : item.id === "modifications" ? requests.length > 0 : true).map(item => {
+          {MENU_ITEMS.filter(item => item.id === "new-site-form" ? requests.length === 0 : item.id === "modifications" ? requests.length > 0 : true).map(item => {
             const Icon = item.icon;
             return (
               <li key={item.id}>
