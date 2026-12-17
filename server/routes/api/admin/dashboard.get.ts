@@ -1,23 +1,10 @@
 import { defineHandler } from "nitro";
-import { createError, getRequestHeader, getRequestURL } from "nitro/h3";
+import { createError } from "nitro/h3";
 import { sql } from "../../../utils/db";
-import { getSessionFromCookie } from "../../../utils/session";
+import { requireAdmin } from "../../../utils/admin";
 
 export default defineHandler(async (event) => {
-  const session = await getSessionFromCookie(
-    getRequestHeader(event, "cookie") ?? null,
-    getRequestURL(event).protocol === "http:",
-  );
-  if (!session?.user) {
-    throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
-  }
-
-  const adminEmails = ["gerhardtpotgieter1987@gmail.com", ...(process.env.ADMIN_EMAILS ?? "").split(",")]
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-  if (!adminEmails.includes(session.user.email.toLowerCase())) {
-    throw createError({ statusCode: 403, statusMessage: "Admin access required" });
-  }
+  const session = await requireAdmin(event);
 
   const dashboardQuery = async <T,>(label: string, query: Promise<T>): Promise<T> => {
     try {
