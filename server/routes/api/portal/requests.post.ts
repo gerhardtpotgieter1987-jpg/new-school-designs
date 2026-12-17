@@ -10,8 +10,9 @@ const fields = [
   "styleReferences",
   "requiredFeatures",
   "contactEmail",
+  "phoneNumber",
 ] as const;
-const limits = [120, 5000, 1500, 1500, 2000, 3000, 254];
+const limits = [120, 5000, 1500, 1500, 2000, 3000, 254, 30];
 
 function addWorkingDays(date: Date, count: number) {
   const result = new Date(date);
@@ -34,7 +35,7 @@ export default defineHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: "One or more fields exceed the allowed length." });
   }
 
-  const [businessName, websiteDescription, targetAudience, pagesNeeded, styleReferences, requiredFeatures, providedEmail] = values;
+  const [businessName, websiteDescription, targetAudience, pagesNeeded, styleReferences, requiredFeatures, providedEmail, phoneNumber] = values;
   const email = providedEmail || (typeof body?.accountEmail === "string" ? body.accountEmail.trim() : "");
   if (!businessName || !websiteDescription || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw createError({ statusCode: 400, statusMessage: "Business name, website description, and a valid contact email are required." });
@@ -56,6 +57,7 @@ export default defineHandler(async (event) => {
     businessName,
     websiteDescription,
     targetAudience,
+    phoneNumber,
     pages: pagesDetails,
     styleReferences,
     requiredFeatures,
@@ -69,6 +71,7 @@ export default defineHandler(async (event) => {
     `New website project request: ${request.request_number}`,
     `Business: ${businessName}`,
     `Customer email: ${email}`,
+    `Customer phone: ${phoneNumber || "Not provided"}`,
     `Submitted: ${new Date(request.submitted_at).toISOString()}`,
     `Seven-working-day due date: ${new Date(request.due_at).toISOString()}`,
     "",

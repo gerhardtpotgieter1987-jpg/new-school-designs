@@ -146,6 +146,7 @@ export default function Admin() {
                   <div className="font-medium">{requestDetail.notification_sent ? "Confirmed" : "Not confirmed"}</div>
                 </div>
               </div>
+              {requestDetail.request_details?.phoneNumber && <div className="bg-muted p-4 rounded-lg"><div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Customer phone</div><p className="text-sm">{requestDetail.request_details.phoneNumber}</p></div>}
               <div className="bg-muted p-4 rounded-lg">
                 <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Business description</div>
                 <p className="text-sm">{requestDetail.request_details?.websiteDescription || "Not provided"}</p>

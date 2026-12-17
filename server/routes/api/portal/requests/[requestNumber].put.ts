@@ -2,7 +2,7 @@ import { defineHandler } from "nitro";
 import { createError, getRouterParam, readBody } from "nitro/h3";
 import { sql } from "../../../../utils/db";
 
-const limits = { businessName: 120, websiteDescription: 5000, targetAudience: 1500, styleReferences: 2000, requiredFeatures: 3000, contactEmail: 254 };
+const limits = { businessName: 120, websiteDescription: 5000, targetAudience: 1500, styleReferences: 2000, requiredFeatures: 3000, contactEmail: 254, phoneNumber: 30 };
 
 export default defineHandler(async (event) => {
   const userId = event.context.userId as string;
@@ -18,6 +18,7 @@ export default defineHandler(async (event) => {
     businessName: typeof body?.businessName === "string" ? body.businessName.trim() : "",
     websiteDescription: typeof body?.websiteDescription === "string" ? body.websiteDescription.trim() : "",
     targetAudience: typeof body?.targetAudience === "string" ? body.targetAudience.trim() : "",
+    phoneNumber: typeof body?.phoneNumber === "string" ? body.phoneNumber.trim() : "",
     pages: typeof body?.pagesNeeded === "string" ? JSON.parse(body.pagesNeeded) : [],
     styleReferences: typeof body?.styleReferences === "string" ? body.styleReferences.trim() : "",
     requiredFeatures: typeof body?.requiredFeatures === "string" ? body.requiredFeatures.trim() : "",

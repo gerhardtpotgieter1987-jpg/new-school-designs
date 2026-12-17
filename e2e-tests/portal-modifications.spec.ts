@@ -61,6 +61,8 @@ test("reopens a request form for editing and saves changes", async ({ page }) =>
   await page.getByRole("button", { name: "Edit request" }).click();
   await expect(page.getByRole("button", { name: "Save request changes" })).toBeVisible();
   await expect(page.getByLabel("What does your business do?")).toHaveValue("A design studio");
+  await expect(page.getByLabel("Phone number")).toBeVisible();
+  await page.getByLabel("Phone number").fill("073 123 4567");
   await page.getByLabel("What does your business do?").fill("A creative design studio");
   await page.getByRole("button", { name: "Save request changes" }).click();
   await expect(page.getByText("Request NSD-2026-000001 updated. Our team has been notified of the changes.")).toBeVisible();

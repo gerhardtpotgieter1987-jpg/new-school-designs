@@ -4,13 +4,13 @@ import { ArrowLeft, Check, FilePlus, FileText, ImagePlus, Layout, List, LoaderCi
 import { useAuthSession } from "@/lib/auth-client";
 import "./portal.css";
 
-type Project = { business_name: string; website_description: string; target_audience: string; pages_needed: string; style_references: string; required_features: string; contact_email: string; updated_at: string };
+type Project = { business_name: string; website_description: string; target_audience: string; pages_needed: string; style_references: string; required_features: string; contact_email: string; phone_number?: string; updated_at: string };
 type ProjectFile = { id: number; file_name: string; content_type: string; created_at: string };
 type ProjectRequest = { request_number: string; business_name: string; contact_email: string; status: string; submitted_at: string; due_at: string; notification_sent: boolean };
 type Page = { title: string; sections: { title: string }[] };
 type PortalProjectResult = { project: Project | null; files: ProjectFile[]; packageName?: string; pageLimit?: number };
 
-const emptyProject: Project = { business_name: "", website_description: "", target_audience: "", pages_needed: "", style_references: "", required_features: "", contact_email: "", updated_at: "" };
+const emptyProject: Project = { business_name: "", website_description: "", target_audience: "", pages_needed: "", style_references: "", required_features: "", contact_email: "", phone_number: "", updated_at: "" };
 
 type MenuItem = { id: string; label: string; icon: React.ElementType };
 
@@ -122,6 +122,7 @@ export default function Portal() {
       styleReferences: project.style_references,
       requiredFeatures: project.required_features,
       contactEmail: project.contact_email,
+      phoneNumber: project.phone_number ?? "",
     };
     try {
       if (editingRequestNumber) {
@@ -181,7 +182,7 @@ export default function Portal() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.statusMessage ?? "Couldn’t load this request for editing.");
       const details = result.request.request_details ?? {};
-      setProject({ ...emptyProject, business_name: details.businessName ?? result.request.business_name, website_description: details.websiteDescription ?? "", target_audience: details.targetAudience ?? "", pages_needed: "", style_references: details.styleReferences ?? "", required_features: details.requiredFeatures ?? "", contact_email: result.request.contact_email });
+      setProject({ ...emptyProject, business_name: details.businessName ?? result.request.business_name, website_description: details.websiteDescription ?? "", target_audience: details.targetAudience ?? "", pages_needed: "", style_references: details.styleReferences ?? "", required_features: details.requiredFeatures ?? "", contact_email: result.request.contact_email, phone_number: details.phoneNumber ?? "" });
       const parsedPages = Array.isArray(details.pages) ? details.pages : [];
       setPages(Array.from({ length: pageLimit }, (_, index) => parsedPages[index] ?? { title: "", sections: [] }));
       setEditingRequestNumber(requestNumber);
@@ -269,6 +270,7 @@ export default function Portal() {
             <section className="portal-section"><div className="portal-section-heading"><span className="portal-step">01</span><div><h2>Tell us about your business</h2><p>A few essentials to help us get the foundations right.</p></div></div><div className="portal-fields portal-two-col">
               <label>Business or project name<input name="businessName" required maxLength={120} value={project.business_name} onChange={e=>setProject({...project,business_name:e.target.value})} placeholder="e.g. The Good Gather"/></label>
               <label>Best email to reach you<input type="email" name="contactEmail" maxLength={254} value={project.contact_email} onChange={e=>setProject({...project,contact_email:e.target.value})} placeholder="example@yourdomain.com"/></label>
+              <label>Phone number<input type="tel" name="phoneNumber" maxLength={30} value={project.phone_number ?? ""} onChange={e=>setProject({...project,phone_number:e.target.value})} placeholder="e.g. 073 123 4567" autoComplete="tel"/></label>
               <label className="portal-wide">What does your business do?<textarea name="websiteDescription" required maxLength={5000} rows={4} value={project.website_description} onChange={e=>setProject({...project,website_description:e.target.value})} placeholder="Tell us what you offer, what makes you different, and what visitors should know."/></label>
               <label className="portal-wide">Who are your ideal customers?<textarea name="targetAudience" maxLength={1500} rows={3} value={project.target_audience} onChange={e=>setProject({...project,target_audience:e.target.value})} placeholder="Describe the people you want to reach."/></label>
             </div></section>
