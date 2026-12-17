@@ -28,7 +28,7 @@ export default defineHandler(async (event) => {
   const [payments, leads, requests] = await Promise.all([
     dashboardQuery("payments", paymentsQuery),
     dashboardQuery("contact submissions", sql`SELECT id, name, email, message, created_at FROM public.contact_submissions ORDER BY created_at DESC LIMIT 100`),
-    dashboardQuery("project requests", sql`SELECT request_number, user_id, business_name, contact_email, status, submitted_at, due_at, notification_sent FROM public.customer_requests ORDER BY submitted_at DESC LIMIT 100`),
+    dashboardQuery("project requests", sql`SELECT request_number, user_id, business_name, contact_email, status, submitted_at, due_at, notification_sent, request_details FROM public.customer_requests ORDER BY submitted_at DESC LIMIT 100`),
   ]);
 
   return { admin: { name: session.user.name, email: session.user.email }, payments, leads, requests, warnings: paymentsTableMissing ? ["Payment records are unavailable because the live Neon branch does not have the admin_payments table."] : [] };

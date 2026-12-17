@@ -21,7 +21,7 @@ type Payment = {
   created_at: string;
 };
 type Lead = { id: number; name: string; email: string; message: string; created_at: string };
-type ProjectRequest = { request_number: string; user_id: string; business_name: string; contact_email: string; status: string; submitted_at: string; due_at: string; notification_sent: boolean };
+type ProjectRequest = { request_number: string; user_id: string; business_name: string; contact_email: string; status: string; submitted_at: string; due_at: string; notification_sent: boolean; request_details?: { customerChanges?: { at: string; notice: string }[] } };
 type Dashboard = { admin: { name: string; email: string }; payments: Payment[]; leads: Lead[]; requests: ProjectRequest[]; warnings: string[] };
 
 const formatDate = (date: string | null) => date ? new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium" }).format(new Date(date)) : "—";
@@ -126,6 +126,7 @@ export default function Admin() {
                 {requestDetail.business_name} • {requestDetail.contact_email}
               </DialogDescription>
             </DialogHeader>
+            {(requestDetail.request_details?.customerChanges?.length ?? 0) > 0 && <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><strong>Customer updated this request form.</strong>{requestDetail.request_details.customerChanges.map((change: { at: string; notice: string }, index: number) => <p key={`${change.at}-${index}`}>{formatDate(change.at)} — {change.notice}</p>)}</div>}
             <div className="space-y-4">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                 <div className="bg-muted p-3 rounded-lg">

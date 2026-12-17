@@ -38,6 +38,7 @@ export default function Portal() {
   const [modificationRequest, setModificationRequest] = useState("");
   const [modifications, setModifications] = useState("");
   const [modificationSaving, setModificationSaving] = useState(false);
+  const [editingRequestNumber, setEditingRequestNumber] = useState<string | null>(null);
 
   const loadProject = useCallback(async () => {
     const [projectResponse, requestResponse] = await Promise.all([fetch("/api/portal/project"), fetch("/api/portal/requests")]);
@@ -123,6 +124,15 @@ export default function Portal() {
       contactEmail: project.contact_email,
     };
     try {
+      if (editingRequestNumber) {
+        const response = await fetch(`/api/portal/requests/${encodeURIComponent(editingRequestNumber)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.statusMessage ?? result.message ?? "Couldn’t update your request.");
+        setEditingRequestNumber(null);
+        setActiveMenu("requests");
+        setNotice(`Request ${editingRequestNumber} updated. Our team has been notified of the changes.`);
+        return;
+      }
       const saveResponse = await fetch("/api/portal/project", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const saveResult = await saveResponse.json();
       if (!saveResponse.ok) throw new Error(saveResult.statusMessage ?? saveResult.message ?? "Couldn’t save your project details.");
@@ -160,6 +170,24 @@ export default function Portal() {
       setError(reason instanceof Error ? reason.message : "Couldn’t submit your modification request.");
     } finally {
       setModificationSaving(false);
+    }
+  }
+
+  async function openRequestForEdit(requestNumber: string) {
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/portal/requests/${encodeURIComponent(requestNumber)}`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.statusMessage ?? "Couldn’t load this request for editing.");
+      const details = result.request.request_details ?? {};
+      setProject({ ...emptyProject, business_name: details.businessName ?? result.request.business_name, website_description: details.websiteDescription ?? "", target_audience: details.targetAudience ?? "", pages_needed: "", style_references: details.styleReferences ?? "", required_features: details.requiredFeatures ?? "", contact_email: result.request.contact_email });
+      const parsedPages = Array.isArray(details.pages) ? details.pages : [];
+      setPages(Array.from({ length: pageLimit }, (_, index) => parsedPages[index] ?? { title: "", sections: [] }));
+      setEditingRequestNumber(requestNumber);
+      setActiveMenu("new-site-form");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Couldn’t load this request for editing.");
     }
   }
 
@@ -215,7 +243,7 @@ export default function Portal() {
       <nav className="portal-menu">
         <div className="portal-menu-brand"><User size={20} /><span>Your Project</span></div>
         <ul className="portal-menu-list">
-          {MENU_ITEMS.filter(item => item.id === "new-site-form" ? requests.length === 0 : item.id === "modifications" ? requests.length > 0 : true).map(item => {
+          {MENU_ITEMS.filter(item => item.id === "new-site-form" ? requests.length === 0 || !!editingRequestNumber : item.id === "modifications" ? requests.length > 0 : true).map(item => {
             const Icon = item.icon;
             return (
               <li key={item.id}>
@@ -224,7 +252,7 @@ export default function Portal() {
                   onClick={() => setActiveMenu(item.id)}
                 >
                   <Icon size={16} />
-                  <span>{item.label}</span>
+                  <span>{item.id === "new-site-form" && editingRequestNumber ? "Edit Request" : item.label}</span>
                 </button>
               </li>
             );
@@ -232,6 +260,7 @@ export default function Portal() {
         </ul>
       </nav>
       <div className="portal-content">
+        {notice && <p className="portal-message portal-success" role="status"><Check size={17} />{notice}</p>}
         {activeMenu === "dashboard" && (
           <section className="portal-section"><div className="portal-section-heading"><div><h2>Dashboard</h2><p>Overview of your project space.</p></div></div><p>Welcome back, {session.user.name.split(" ")[0]}. Select “New Site Form” from the menu to build your website brief.</p></section>
         )}
@@ -281,7 +310,7 @@ export default function Portal() {
               {files.length > 0 && <div className="portal-files">{files.map(file=><div className="portal-file" key={file.id}>{file.content_type.startsWith("image/")?<img src={`/api/portal/files/${file.id}`} alt=""/>:<span className="portal-file-pdf"><FileText size={20}/></span>}<a href={`/api/portal/files/${file.id}`} target="_blank" rel="noreferrer" className="portal-file-name">{file.file_name}</a><button type="button" aria-label={`Remove ${file.file_name}`} onClick={()=>removeFile(file.id)}><Trash2 size={16}/></button></div>)}</div>}
             </section>
             {error && <p className="portal-message portal-error" role="alert">{error}</p>}{notice && <p className="portal-message portal-success" role="status"><Check size={17}/>{notice}</p>}
-            <div className="portal-save-row"><span>Your information is private and only visible to you and our team. We’ll email your request details after submission.</span><button className="portal-save" disabled={saving}><Save size={17} />{saving ? "Submitting…" : "Submit project request"}</button></div>
+            <div className="portal-save-row"><span>Your information is private and only visible to you and our team. We’ll email your request details after submission.</span><button className="portal-save" disabled={saving}><Save size={17} />{saving ? "Saving…" : editingRequestNumber ? "Save request changes" : "Submit project request"}</button></div>
           </form>
         )}
         {activeMenu === "modifications" && requests.length > 0 && (
@@ -300,7 +329,7 @@ export default function Portal() {
         {activeMenu === "requests" && (
           <section className="portal-section"><div className="portal-section-heading"><div><span className="portal-eyebrow">REQUEST TRACKER</span><h2>Your project requests</h2></div><span className="portal-response-time">7 working days · Monday to Friday</span></div>
             {requests.length > 0 ? (
-              <div className="portal-request-list">{requests.map(request => { const overdue = request.status === "open" ? overdueWorkingDays(request.due_at) : 0; return <article className="portal-request-card" key={request.request_number}><div className="portal-request-main"><span className="portal-request-number">{request.request_number}</span><h3>{request.business_name}</h3><span className={`portal-request-status ${overdue ? "is-overdue" : ""}`}>{overdue ? `Overdue by ${overdue} working ${overdue === 1 ? "day" : "days"}` : request.status === "open" ? "Open · in progress" : request.status}</span></div><div className="portal-request-dates"><span>Submitted <strong>{formatRequestDate(request.submitted_at)}</strong></span><span>7-day target <strong>{formatRequestDate(request.due_at)}</strong></span></div>{overdue > 0 && <p className="portal-overdue-warning" role="alert">This request has been open for more than 7 working days. We’re sorry for the delay and will follow up as soon as possible.</p>}</article>; })}</div>
+              <div className="portal-request-list">{requests.map(request => { const overdue = request.status === "open" ? overdueWorkingDays(request.due_at) : 0; return <article className="portal-request-card" key={request.request_number}><div className="portal-request-main"><span className="portal-request-number">{request.request_number}</span><h3>{request.business_name}</h3><span className={`portal-request-status ${overdue ? "is-overdue" : ""}`}>{overdue ? `Overdue by ${overdue} working ${overdue === 1 ? "day" : "days"}` : request.status === "open" ? "Open · in progress" : request.status}</span></div><div className="portal-request-dates"><span>Submitted <strong>{formatRequestDate(request.submitted_at)}</strong></span><span>7-day target <strong>{formatRequestDate(request.due_at)}</strong></span></div><button type="button" className="portal-save" onClick={() => void openRequestForEdit(request.request_number)}>Edit request</button>{overdue > 0 && <p className="portal-overdue-warning" role="alert">This request has been open for more than 7 working days. We’re sorry for the delay and will follow up as soon as possible.</p>}</article>; })}</div>
             ) : (
               <p>No requests yet. Submit a new site form to create your first request.</p>
             )}
