@@ -2,7 +2,6 @@ import { defineHandler } from "nitro";
 import { createError, readBody } from "nitro/h3";
 import { sql } from "../../../utils/db";
 
-const SPLITFORMS_ACCESS_KEY = "5cc653e693054a9b9843586451e073fc";
 const fields = [
   "businessName",
   "websiteDescription",
@@ -84,10 +83,12 @@ export default defineHandler(async (event) => {
   let notificationSent = false;
   let notificationError = "";
   try {
+    const accessKey = process.env.SPLITFORMS_ACCESS_KEY;
+    if (!accessKey) throw new Error("Splitforms access key is not configured.");
     const response = await fetch("https://splitforms.com/api/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ access_key: SPLITFORMS_ACCESS_KEY, subject: `New project request ${request.request_number}: ${businessName}`, name: businessName, email, request_number: request.request_number, message }),
+      body: JSON.stringify({ access_key: accessKey, subject: `New project request ${request.request_number}: ${businessName}`, name: businessName, email, request_number: request.request_number, message }),
     });
     const result = await response.json() as { success?: boolean; message?: string };
     notificationSent = response.ok && result.success === true;
