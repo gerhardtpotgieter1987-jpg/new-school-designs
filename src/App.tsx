@@ -10,6 +10,7 @@ import PortalSignInPage from "./pages/auth/PortalSignInPage";
 import AdminSignInPage from "./pages/auth/AdminSignInPage";
 import Portal from "./pages/portal";
 import Admin from "./pages/Admin";
+import LegalDocument from "./pages/LegalDocument";
 import { AuthProvider } from "@/components/AuthProvider";
 
 const queryClient = new QueryClient();
@@ -28,6 +29,7 @@ const App = () => (
             <Route path="/auth/:path" element={<AuthPage />} />
             <Route path="/portal" element={<Portal />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/legal/:kind" element={<LegalDocument />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
