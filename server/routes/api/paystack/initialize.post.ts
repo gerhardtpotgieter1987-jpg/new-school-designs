@@ -43,7 +43,7 @@ export default defineHandler(async (event) => {
         ...customerDetails,
         plan: PAYSTACK_MAINTENANCE_PLAN_CODE,
         callback_url: callbackUrl,
-        metadata: { package: "Monthly maintenance", business_name: businessName },
+        metadata: { package: "Hosting and maintenance", business_name: businessName },
       }
     : {
         ...customerDetails,
