@@ -44,6 +44,11 @@ body{background:var(--paper)}
 .checkout-portal-note{background:#eef1ff;border:1px solid #d5dcff;border-radius:12px;padding:12px 14px;color:#3549cb!important;font-weight:600}
 .checkout-dialog label{display:grid;gap:7px;font-size:12px;font-weight:700}
 .checkout-dialog input{width:100%;padding:13px 14px;border:1px solid #cbd1df;border-radius:9px;background:white;color:var(--ink);font:inherit}
+.checkout-legal{display:grid;gap:9px;margin:0;padding:13px;border:1px solid #cbd1df;border-radius:12px}
+.checkout-legal legend{padding:0 5px;font-size:12px;font-weight:700}
+.checkout-legal label{display:flex;align-items:flex-start;gap:8px;line-height:1.45}
+.checkout-legal input[type="checkbox"]{width:16px;height:16px;flex:0 0 16px;margin:1px 0 0;padding:0;accent-color:#4c60e8}
+.checkout-legal a{color:#3549cb;text-decoration:underline;text-underline-offset:2px}
 .checkout-dialog .button-primary{width:100%;margin-top:2px}
 .checkout-dialog small{color:#687187;font-size:11px;line-height:1.5;text-align:center}
 .checkout-close{position:absolute;right:14px;top:12px;border:0;background:transparent;color:var(--ink);font-size:27px;line-height:1;cursor:pointer}

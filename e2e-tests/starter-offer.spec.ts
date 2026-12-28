@@ -21,3 +21,24 @@ test("shows the monthly add-on after Growth or Pro one-time purchase", async ({ 
   await page.getByRole("button", { name: "Pay for Growth" }).click();
   await expect(page.getByText(/After payment, you’ll continue to the R499\/month recurring hosting and maintenance checkout\./)).toBeVisible();
 });
+
+test("requires all three legal documents before checkout", async ({ page }) => {
+  let paymentRequestStarted = false;
+  await page.route("**/api/paystack/initialize", async route => {
+    paymentRequestStarted = true;
+    await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ statusMessage: "Missing legal consent" }) });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Subscribe to Starter" }).click();
+  const checkoutForm = page.getByRole("form", { name: "Starter" });
+  await checkoutForm.getByLabel("Your name").fill("Taylor Example");
+  await checkoutForm.getByLabel("Email address").fill("taylor@example.com");
+  await checkoutForm.getByLabel("Phone number").fill("073 123 4567");
+  await checkoutForm.getByLabel("Business name").fill("Taylor Studio");
+  await checkoutForm.getByLabel("Create portal password").fill("correct-horse-42");
+  await checkoutForm.getByLabel("Repeat portal password").fill("correct-horse-42");
+  await expect(page.locator(".checkout-legal input[type=checkbox]")).toHaveCount(3);
+  await page.getByRole("button", { name: "Continue to recurring checkout" }).click();
+  await expect(page.locator("#checkout-title")).toHaveText("Starter");
+  expect(paymentRequestStarted).toBe(false);
+});

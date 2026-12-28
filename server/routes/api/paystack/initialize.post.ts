@@ -13,7 +13,12 @@ export default defineHandler(async (event) => {
     throw createError({ statusCode: 503, statusMessage: "Payments are not configured yet. Please contact us to arrange payment." });
   }
 
-  const body = await readBody<{ email?: unknown; name?: unknown; phone?: unknown; businessName?: unknown; packageName?: unknown; amount?: unknown; subscription?: unknown }>(event);
+  const body = await readBody<{ email?: unknown; name?: unknown; phone?: unknown; businessName?: unknown; packageName?: unknown; amount?: unknown; subscription?: unknown; acceptedPolicies?: unknown }>(event);
+  const requiredPolicies = ["terms", "privacy", "refunds"];
+  if (!Array.isArray(body?.acceptedPolicies) || !requiredPolicies.every((policy) => body.acceptedPolicies.includes(policy))) {
+    throw createError({ statusCode: 400, statusMessage: "Please accept the Terms of Service, Privacy Policy, and Refund & Cancellation Policy before payment." });
+  }
+  const policiesAcceptedAt = new Date().toISOString();
   const email = typeof body?.email === "string" ? body.email.trim() : "";
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
@@ -43,14 +48,14 @@ export default defineHandler(async (event) => {
         ...customerDetails,
         plan: PAYSTACK_MAINTENANCE_PLAN_CODE,
         callback_url: callbackUrl,
-        metadata: { package: typeof body?.packageName === "string" ? body.packageName : "Hosting and maintenance", business_name: businessName },
+        metadata: { package: typeof body?.packageName === "string" ? body.packageName : "Hosting and maintenance", business_name: businessName, accepted_policies: requiredPolicies, policies_accepted_at: policiesAcceptedAt },
       }
     : {
         ...customerDetails,
         amount: Math.round(amount * 100),
         currency: "ZAR",
         callback_url: callbackUrl,
-        metadata: { package: typeof body?.packageName === "string" ? body.packageName : "Custom amount", business_name: businessName },
+        metadata: { package: typeof body?.packageName === "string" ? body.packageName : "Custom amount", business_name: businessName, accepted_policies: requiredPolicies, policies_accepted_at: policiesAcceptedAt },
       };
 
   let response: Response;
