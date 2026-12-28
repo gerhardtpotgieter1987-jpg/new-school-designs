@@ -224,14 +224,14 @@ const Index = () => {
 
       <section className="hero" id="home">
         <div className="hero-copy">
-          <span className="eyebrow"><span className="eyebrow-dot" /> Independent digital studio · South Africa</span>
-          <h1>Your next big<br /><span>thing starts</span> online.</h1>
-          <p>Websites and apps that make your business look the part—and work hard behind the scenes.</p>
+          <span className="eyebrow"><span className="eyebrow-dot" /> Website design &amp; custom apps · South Africa</span>
+          <h1>Websites and apps<br /><span>built for</span> your business.</h1>
+          <p>Custom small business websites, web and mobile apps, and reliable hosting and maintenance for businesses across South Africa.</p>
           <div className="hero-actions"><a className="button-primary" href={whatsapp} target="_blank" rel="noreferrer">Book a free consultation <ArrowRight size={18} /></a><a className="text-link" href="#packages">Explore packages <ArrowDown size={16} /></a></div>
           <div className="hero-proof"><div className="proof-mark">NS</div><span>Thoughtful design.<br /><strong>Built around your business.</strong></span><span className="proof-line" /><span className="proof-index">01 / 03</span></div>
         </div>
         <div className="hero-art" aria-label="A creative studio with a website and mobile app mockup">
-          <img className="studio-photo" src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1400&q=85" alt="A thoughtfully designed creative workspace with a laptop" />
+          <img className="studio-photo" src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1400&q=85" alt="A thoughtfully designed creative workspace with a laptop" fetchPriority="high" />
           <div className="art-label">DESIGN THAT<br />DOES MORE <span>↗</span></div>
           <div className="browser-card"><div className="browser-top"><i /><i /><i /><span>yourbrand.co.za</span></div><div className="browser-content"><span>GOOD IDEAS<br />DESERVE A<br /><b>GREAT HOME.</b></span><div className="browser-shape" /></div><div className="browser-footer">A better kind of online.</div></div>
           <div className="phone-card"><div className="phone-notch" /><div className="phone-logo">NS.</div><div className="phone-lines"><i /><i /><i /></div><div className="phone-button" /></div>
