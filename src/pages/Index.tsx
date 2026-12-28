@@ -7,7 +7,7 @@ import { authClient } from "@/lib/auth-client";
 
 const whatsapp = "https://wa.me/27734219284";
 const packages = [
-  { name: "Starter", price: "5", pages: "1-page website", description: "A confident first step for your business.", features: ["Single-page website", "SEO optimised", "Mobile responsive", "Domain & hosting not included"] },
+  { name: "Starter", price: "Free", pages: "1-page website", description: "A confident first step for your business, with a full year of support included.", features: ["Single-page website", "SEO optimised", "Mobile responsive", "Hosting included for 12 months", "Maintenance included for 12 months"] },
   { name: "Growth", price: "1,499", pages: "3-page website", description: "Room to tell your story and grow.", features: ["Three custom pages", "SEO optimised", "Contact page", "Mobile responsive", "Domain included"], popular: true },
   { name: "Pro", price: "1,999", pages: "5-page website", description: "A complete online home for your brand.", features: ["Five custom pages", "SEO optimised", "Contact page", "Mobile responsive", "Domain included"] },
 ];
@@ -17,7 +17,7 @@ const Index = () => {
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
-  const [checkout, setCheckout] = useState<{ label: string; packageName?: string; subscription?: boolean } | null>(null);
+  const [checkout, setCheckout] = useState<{ label: string; packageName?: string; subscription?: boolean; free?: boolean } | null>(null);
   const [checkoutEmail, setCheckoutEmail] = useState("");
   const [checkoutName, setCheckoutName] = useState("");
   const [checkoutPhone, setCheckoutPhone] = useState("");
@@ -88,6 +88,35 @@ const Index = () => {
         setCheckoutBusy(false);
         return;
       }
+    }
+
+    if (checkout?.free) {
+      try {
+        const response = await fetch("/api/forms/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "signup",
+            signup: {
+              name: checkoutName,
+              email: checkoutEmail,
+              phone: checkoutPhone,
+              businessName: checkoutBusiness,
+              package: checkout.label,
+              paymentType: "Free Starter package — 12 months hosting and maintenance included",
+            },
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.statusMessage ?? "We couldn’t submit your Starter signup. Please try again.");
+        setCheckout(null);
+        setPaymentNotice("Your free Starter package request is in! We’ll be in touch to get your website started.");
+      } catch (error) {
+        setCheckoutError(error instanceof Error ? error.message : "We couldn’t submit your Starter signup. Please try again.");
+      } finally {
+        setCheckoutBusy(false);
+      }
+      return;
     }
 
     try {
@@ -167,7 +196,7 @@ const Index = () => {
   return (
     <main className="site-shell">
       {paymentNotice && <p className="payment-notice" role="status">{paymentNotice}</p>}
-      {checkout && <div className="checkout-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCheckout(null); }}><form className="checkout-dialog" onSubmit={startCheckout} aria-labelledby="checkout-title"><button className="checkout-close" type="button" aria-label="Close checkout" onClick={() => setCheckout(null)}>×</button><span className="eyebrow">Secure checkout with Paystack</span><h3 id="checkout-title">{checkout.label}</h3>{checkout.subscription ? <p>R299 per month in ZAR. Your subscription will renew monthly.</p> : checkout.packageName ? <p>Pay R{packages.find(item => item.name === checkout.packageName)?.price} once-off in ZAR.</p> : <label>Amount in ZAR<input type="number" min="10" max="200000" step="0.01" required value={customAmount} onChange={event => setCustomAmount(event.target.value)} placeholder="Enter amount (R10–R200,000)" /></label>}<p className="checkout-portal-note">Buying this product creates your customer portal login with the email and password below — no separate sign-up needed.</p><label>Your name<input type="text" required maxLength={120} value={checkoutName} onChange={event => setCheckoutName(event.target.value)} autoComplete="name" /></label><label>Email address<input type="email" required maxLength={254} value={checkoutEmail} onChange={event => setCheckoutEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" /></label><label>Phone number<input type="tel" required maxLength={30} value={checkoutPhone} onChange={event => setCheckoutPhone(event.target.value)} autoComplete="tel" /></label><label>Business name<input type="text" required maxLength={120} value={checkoutBusiness} onChange={event => setCheckoutBusiness(event.target.value)} autoComplete="organization" /></label><label>Create portal password<input type="password" required minLength={8} maxLength={128} value={checkoutPassword} onChange={event => setCheckoutPassword(event.target.value)} autoComplete="new-password" /></label><label>Repeat portal password<input type="password" required minLength={8} maxLength={128} value={checkoutConfirmPassword} onChange={event => setCheckoutConfirmPassword(event.target.value)} autoComplete="new-password" /></label>{checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}<button className="button-primary" type="submit" disabled={checkoutBusy}>{checkoutBusy ? "Opening secure checkout…" : "Continue to Paystack"}<ArrowRight size={17} /></button><small>Card and other available payment methods are handled securely by Paystack.</small></form></div>}
+      {checkout && <div className="checkout-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCheckout(null); }}><form className="checkout-dialog" onSubmit={startCheckout} aria-labelledby="checkout-title"><button className="checkout-close" type="button" aria-label="Close checkout" onClick={() => setCheckout(null)}>×</button><span className="eyebrow">Secure checkout with Paystack</span><h3 id="checkout-title">{checkout.label}</h3>{checkout.subscription ? <p>R299 per month in ZAR. Your subscription will renew monthly.</p> : checkout.free ? <p>Your Starter website includes hosting and maintenance for 12 months at no cost.</p> : checkout.packageName ? <p>Pay R{packages.find(item => item.name === checkout.packageName)?.price} once-off in ZAR.</p> : <label>Amount in ZAR<input type="number" min="10" max="200000" step="0.01" required value={customAmount} onChange={event => setCustomAmount(event.target.value)} placeholder="Enter amount (R10–R200,000)" /></label>}<p className="checkout-portal-note">Buying this product creates your customer portal login with the email and password below — no separate sign-up needed.</p><label>Your name<input type="text" required maxLength={120} value={checkoutName} onChange={event => setCheckoutName(event.target.value)} autoComplete="name" /></label><label>Email address<input type="email" required maxLength={254} value={checkoutEmail} onChange={event => setCheckoutEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" /></label><label>Phone number<input type="tel" required maxLength={30} value={checkoutPhone} onChange={event => setCheckoutPhone(event.target.value)} autoComplete="tel" /></label><label>Business name<input type="text" required maxLength={120} value={checkoutBusiness} onChange={event => setCheckoutBusiness(event.target.value)} autoComplete="organization" /></label><label>Create portal password<input type="password" required minLength={8} maxLength={128} value={checkoutPassword} onChange={event => setCheckoutPassword(event.target.value)} autoComplete="new-password" /></label><label>Repeat portal password<input type="password" required minLength={8} maxLength={128} value={checkoutConfirmPassword} onChange={event => setCheckoutConfirmPassword(event.target.value)} autoComplete="new-password" /></label>{checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}<button className="button-primary" type="submit" disabled={checkoutBusy}>{checkoutBusy ? "Opening secure checkout…" : checkout?.free ? "Request my free Starter website" : "Continue to Paystack"}<ArrowRight size={17} /></button><small>Card and other available payment methods are handled securely by Paystack.</small></form></div>}
       <header className="topbar">
         <a href="#home" className="brand" aria-label="New School Designs home"><BrandLogo /></a>
         <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X /> : <Menu />}</button>
@@ -209,9 +238,9 @@ const Index = () => {
 
       <section className="pricing-section" id="packages">
         <div className="section-wrap"><div className="pricing-heading"><div><span className="eyebrow">Straightforward starts here</span><h2>Pick your<br /><em>starting point.</em></h2></div><p>Clear packages for getting your business online. Every project starts with a conversation, so we can make sure it’s the right fit.</p></div>
-          <div className="pricing-grid">{packages.map((pack, i) => <article className={`price-card ${pack.popular ? "featured" : ""}`} key={pack.name}><div className="price-top"><span className="package-number">0{i + 1} / PACKAGE</span>{pack.popular && <span className="popular-tag">MOST POPULAR</span>}</div><h3>{pack.name}</h3><p className="package-description">{pack.description}</p><div className="price"><span>R</span>{pack.price}<small> once-off</small></div><div className="card-rule" /><ul>{pack.features.map(feature => <li key={feature}><Check size={16} />{feature}</li>)}</ul><button className={`package-pay ${pack.popular ? "button-primary" : "button-outline"}`} type="button" onClick={() => { setCheckout({ label: pack.name, packageName: pack.name }); setCheckoutError(""); }}>{`Pay for ${pack.name}`} <ArrowRight size={16} /></button></article>)}</div>
+          <div className="pricing-grid">{packages.map((pack, i) => <article className={`price-card ${pack.popular ? "featured" : ""}`} key={pack.name}><div className="price-top"><span className="package-number">0{i + 1} / PACKAGE</span>{pack.popular && <span className="popular-tag">MOST POPULAR</span>}</div><h3>{pack.name}</h3><p className="package-description">{pack.description}</p><div className="price">{pack.price === "Free" ? <><strong>Free</strong><small> for 12 months</small></> : <><span>R</span>{pack.price}<small> once-off</small></>}</div><div className="card-rule" /><ul>{pack.features.map(feature => <li key={feature}><Check size={16} />{feature}</li>)}</ul><button className={`package-pay ${pack.popular ? "button-primary" : "button-outline"}`} type="button" onClick={() => { setCheckout({ label: pack.name, packageName: pack.name, free: pack.name === "Starter" }); setCheckoutError(""); }}>{pack.name === "Starter" ? "Get Starter free" : `Pay for ${pack.name}`} <ArrowRight size={16} /></button></article>)}</div>
           <div className="maintenance"><div><span className="eyebrow">A little help, ongoing</span><h3>Keep things running smoothly.</h3><p>Website maintenance to keep your site up to date and in good shape.</p></div><div className="maintenance-price"><strong>R299</strong><span>per month</span></div><button className="maintenance-pay" type="button" onClick={() => { setCheckout({ label: "Monthly maintenance", subscription: true }); setCheckoutError(""); }} aria-label="Subscribe to monthly website maintenance"><ArrowUpRight /></button></div>
-          <p className="pricing-footnote">All prices in South African rand. Starter package requires your own domain and hosting, which are not included.</p>
+          <p className="pricing-footnote">All prices in South African rand. Starter includes hosting and maintenance for 12 months at no cost.</p>
         </div>
       </section>
 
