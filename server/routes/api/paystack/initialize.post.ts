@@ -2,7 +2,7 @@ import { defineHandler } from "nitro";
 import { createError, getRequestURL, readBody } from "nitro/h3";
 
 const packages: Record<string, number> = {
-  Starter: 799,
+  Starter: 5,
   Growth: 1499,
   Pro: 1999,
 };
