@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, CircleDollarSign, FileText, Inbox, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CircleDollarSign, Copy, FileText, Inbox, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { authClient, useAuthSession } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -49,6 +49,14 @@ export default function Admin() {
   const [requestDetail, setRequestDetail] = useState<any>(null);
   const [detailFiles, setDetailFiles] = useState<any[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [paylinkName, setPaylinkName] = useState("");
+  const [paylinkEmail, setPaylinkEmail] = useState("");
+  const [paylinkPhone, setPaylinkPhone] = useState("");
+  const [paylinkBusiness, setPaylinkBusiness] = useState("");
+  const [paylinkBusy, setPaylinkBusy] = useState(false);
+  const [paylinkError, setPaylinkError] = useState("");
+  const [paylinkUrl, setPaylinkUrl] = useState("");
+  const [paylinkCopied, setPaylinkCopied] = useState(false);
 
   async function loadDashboard() {
     setLoading(true);
@@ -63,6 +71,39 @@ export default function Admin() {
       setError(cause instanceof Error ? cause.message : "Could not load the admin dashboard.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function createPaylink(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPaylinkBusy(true);
+    setPaylinkError("");
+    setPaylinkUrl("");
+    setPaylinkCopied(false);
+    try {
+      const response = await fetch("/api/admin/paylinks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: paylinkName, email: paylinkEmail, phone: paylinkPhone, businessName: paylinkBusiness }),
+      });
+      const result = await response.json();
+      if (!response.ok || typeof result.authorizationUrl !== "string") {
+        throw new Error(result.statusMessage ?? result.message ?? "Could not create the recurring payment link.");
+      }
+      setPaylinkUrl(result.authorizationUrl);
+    } catch (cause) {
+      setPaylinkError(cause instanceof Error ? cause.message : "Could not create the recurring payment link.");
+    } finally {
+      setPaylinkBusy(false);
+    }
+  }
+
+  async function copyPaylink() {
+    try {
+      await navigator.clipboard.writeText(paylinkUrl);
+      setPaylinkCopied(true);
+    } catch {
+      setPaylinkError("Copy was unavailable. Select the link above to copy it manually.");
     }
   }
 
@@ -106,6 +147,19 @@ export default function Admin() {
     <section className="admin-main"><div className="admin-heading"><div><span className="admin-kicker"><ShieldCheck size={15} /> PRIVATE WORKSPACE</span><h1>Good morning, {dashboard?.admin.name.split(" ")[0] ?? "Admin"}.</h1><p>Your business activity, all in one place.</p></div><button className="admin-refresh" onClick={() => void loadDashboard()} disabled={loading}><RefreshCw size={15} className={loading ? "spinning" : ""} /> Refresh</button></div>
       {error && <div className="admin-error" role="alert">{error}</div>}
       {dashboard?.warnings.map(warning => <div className="admin-error" role="status" key={warning}>{warning}</div>)}
+      <section className="admin-panel">
+        <div className="admin-panel-heading"><div><span className="admin-kicker">RECURRING BILLING</span><h2>Generate hosting payment link</h2></div><span className="admin-count">R499 / month</span></div>
+        <p className="admin-paylink-note">Creates a new recurring authorization link. Check the customer’s existing Paystack subscription first to avoid duplicate monthly billing.</p>
+        <form className="admin-paylink-form" onSubmit={createPaylink}>
+          <label>Customer name<input required maxLength={120} value={paylinkName} onChange={event => setPaylinkName(event.target.value)} /></label>
+          <label>Customer email<input required type="email" maxLength={254} value={paylinkEmail} onChange={event => setPaylinkEmail(event.target.value)} /></label>
+          <label>Phone number<input required type="tel" maxLength={30} value={paylinkPhone} onChange={event => setPaylinkPhone(event.target.value)} /></label>
+          <label>Business name<input required maxLength={120} value={paylinkBusiness} onChange={event => setPaylinkBusiness(event.target.value)} /></label>
+          <button className="admin-refresh" type="submit" disabled={paylinkBusy}>{paylinkBusy ? "Generating…" : "Generate R499 recurring link"}</button>
+        </form>
+        {paylinkError && <div className="admin-error" role="alert">{paylinkError}</div>}
+        {paylinkUrl && <div className="admin-paylink-result" role="status"><div><strong>Recurring link ready to send</strong><a href={paylinkUrl} target="_blank" rel="noreferrer">{paylinkUrl}</a></div><button className="admin-open-btn" type="button" onClick={() => void copyPaylink()}><Copy size={14} /> {paylinkCopied ? "Copied" : "Copy link"}</button></div>}
+      </section>
       <div className="admin-stats"><article><span className="admin-stat-icon"><CircleDollarSign size={19} /></span><span className="admin-stat-label">Recorded revenue</span><strong>{formatMoney(revenue, "ZAR")}</strong><small>{dashboard?.payments.length ?? 0} successful payment{dashboard?.payments.length === 1 ? "" : "s"}</small></article><article><span className="admin-stat-icon"><Inbox size={19} /></span><span className="admin-stat-label">Stored enquiries</span><strong>{dashboard?.leads.length ?? 0}</strong><small>Contact submissions in Neon</small></article></div>
       <section className="admin-panel"><div className="admin-panel-heading"><div><span className="admin-kicker">PROJECT INTAKE</span><h2>Customer requests</h2></div><span className="admin-count">{dashboard?.requests.length ?? 0} records</span></div>
         {dashboard?.requests.length ? <div className="admin-table-wrap"><table><thead><tr><th>Request</th><th>Customer</th><th>Submitted</th><th>7-day target</th><th>Status</th></tr></thead><tbody>{dashboard.requests.map(request => { const overdue = request.status === "open" ? overdueWorkingDays(request.due_at) : 0; return <tr key={request.request_number}><td><strong>{request.request_number}</strong><button onClick={() => void openRequestDetail(request.request_number)} className="admin-open-btn">Open</button><small>{request.business_name}</small></td><td><strong>{request.contact_email}</strong></td><td>{formatDate(request.submitted_at)}</td><td>{formatDate(request.due_at)}</td><td><span className={overdue ? "admin-request-overdue" : "admin-paid"}>{overdue ? `Overdue ${overdue} workday${overdue === 1 ? "" : "s"}` : request.status}</span>{!request.notification_sent && <small>Email notification not confirmed</small>}</td></tr>; })}</tbody></table></div> : <div className="admin-empty"><span className="admin-empty-icon"><Inbox /></span><strong>No customer requests yet</strong><p>Project briefs submitted through the customer portal will be tracked here.</p></div>}
