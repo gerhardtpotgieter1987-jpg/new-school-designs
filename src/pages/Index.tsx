@@ -7,9 +7,9 @@ import { authClient } from "@/lib/auth-client";
 
 const whatsapp = "https://wa.me/27734219284";
 const packages = [
-  { name: "Starter", price: "499", pages: "1-page website", description: "A confident first step for your business, with hosting and maintenance included.", features: ["Single-page website", "SEO optimised", "Mobile responsive", "Hosting & maintenance — R499/month", "Business email hosting included"], recurring: true },
-  { name: "Growth", price: "1,499", pages: "3-page website", description: "Room to tell your story and grow.", features: ["Three custom pages", "SEO optimised", "Contact page", "Mobile responsive", "Hosting & maintenance — R499/month", "Business email hosting included"], popular: true },
-  { name: "Pro", price: "1,999", pages: "5-page website", description: "A complete online home for your brand.", features: ["Five custom pages", "SEO optimised", "Contact page", "Mobile responsive", "Hosting & maintenance — R499/month", "Business email hosting included"] },
+  { name: "Starter", price: "499", pages: "1-page website", description: "A confident first step for your business, with hosting and maintenance included.", features: ["Single-page website", "SEO optimised", "Mobile responsive", "Hosting & maintenance — R499/month", "20 business email addresses included"], recurring: true },
+  { name: "Growth", price: "1,499", pages: "3-page website", description: "Room to tell your story and grow.", features: ["Three custom pages", "SEO optimised", "Contact page", "Mobile responsive", "Hosting & maintenance — R499/month", "20 business email addresses included"], popular: true },
+  { name: "Pro", price: "1,999", pages: "5-page website", description: "A complete online home for your brand.", features: ["Five custom pages", "SEO optimised", "Contact page", "Mobile responsive", "Hosting & maintenance — R499/month", "20 business email addresses included"] },
 ];
 
 const Index = () => {

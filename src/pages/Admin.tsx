@@ -22,7 +22,7 @@ type Payment = {
 };
 type Lead = { id: number; name: string; email: string; message: string; created_at: string };
 type ProjectRequest = { request_number: string; user_id: string; business_name: string; contact_email: string; status: string; submitted_at: string; due_at: string; notification_sent: boolean; request_details?: { customerChanges?: { at: string; notice: string }[] } };
-type Dashboard = { admin: { name: string; email: string }; payments: Payment[]; leads: Lead[]; requests: ProjectRequest[]; warnings: string[] };
+type Dashboard = { admin: { name: string; email: string }; payments: Payment[]; failedPayments: Payment[]; leads: Lead[]; requests: ProjectRequest[]; warnings: string[] };
 
 const formatDate = (date: string | null) => date ? new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium" }).format(new Date(date)) : "—";
 const formatMoney = (amount: number | string, currency: string) => new Intl.NumberFormat("en-ZA", { style: "currency", currency }).format(Number(amount));
