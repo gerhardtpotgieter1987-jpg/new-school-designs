@@ -219,9 +219,9 @@ const Index = () => {
         <a href="#home" className="brand" aria-label="New School Designs home"><BrandLogo /></a>
         <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X /> : <Menu />}</button>
         <nav className={menuOpen ? "nav-links open" : "nav-links"}>
-          <a href="#services" onClick={() => setMenuOpen(false)}>What we do</a><a href="#packages" onClick={() => setMenuOpen(false)}>Packages</a><a href="#about" onClick={() => setMenuOpen(false)}>Our approach</a>
+          <a href="/">Home</a><a href="/websites">Websites</a><a href="/applications">Applications</a><a href="/ecommerce">E-commerce</a>
           {session ? <UserMenu /> : <a href="/portal/sign-in" className="nav-cta" onClick={() => setMenuOpen(false)}>Customer portal <ArrowUpRight size={16} /></a>}
-          <a href="#contact" className="nav-cta" onClick={() => setMenuOpen(false)}>Let’s talk <ArrowUpRight size={16} /></a>
+          <a href="/contact" className="nav-cta" onClick={() => setMenuOpen(false)}>Contact us <ArrowUpRight size={16} /></a>
         </nav>
       </header>
 

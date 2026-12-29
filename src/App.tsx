@@ -11,6 +11,7 @@ import AdminSignInPage from "./pages/auth/AdminSignInPage";
 import Portal from "./pages/portal";
 import Admin from "./pages/Admin";
 import LegalDocument from "./pages/LegalDocument";
+import ServicePage from "./pages/ServicePage";
 import { AuthProvider } from "@/components/AuthProvider";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,10 @@ const App = () => (
         <AuthProvider>
           <Routes>
             <Route path="/" element={<Index />} />
+            <Route path="/websites" element={<ServicePage />} />
+            <Route path="/applications" element={<ServicePage />} />
+            <Route path="/ecommerce" element={<ServicePage />} />
+            <Route path="/contact" element={<ServicePage />} />
             <Route path="/portal/sign-in" element={<PortalSignInPage />} />
             <Route path="/admin/sign-in" element={<AdminSignInPage />} />
             <Route path="/auth/:path" element={<AuthPage />} />
