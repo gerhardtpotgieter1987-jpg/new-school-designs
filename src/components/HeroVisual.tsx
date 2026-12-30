@@ -1,21 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import heroImage from "@/assets/hero-workspace.jpg";
 import "@/pages/hero-visual.css";
 
 export function HeroVisual() {
   const [revealed, setRevealed] = useState(false);
+  const heroRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const revealOnScroll = () => {
-      if (window.scrollY > 16) setRevealed(true);
+    const revealWhileScrollingOverHero = (event: WheelEvent) => {
+      if (heroRef.current?.contains(event.target as Node)) setRevealed(true);
     };
-    window.addEventListener("scroll", revealOnScroll, { passive: true });
-    revealOnScroll();
-    return () => window.removeEventListener("scroll", revealOnScroll);
+    window.addEventListener("wheel", revealWhileScrollingOverHero, { passive: true });
+    return () => window.removeEventListener("wheel", revealWhileScrollingOverHero);
   }, []);
 
   return (
-    <div className={`hero-art hero-art-full${revealed ? " is-revealed" : ""}`} onMouseEnter={() => setRevealed(true)}>
+    <div
+      ref={heroRef}
+      className={`hero-art hero-art-full${revealed ? " is-revealed" : ""}`}
+      onMouseEnter={() => setRevealed(true)}
+    >
       <img className="hero-full-image" src={heroImage} alt="A developer working at a computer in a creative studio" fetchPriority="high" />
       <div className="hero-overlay-copy" aria-hidden={!revealed}>
         <span className="hero-overlay-eyebrow">Website design &amp; custom apps · South Africa</span>
