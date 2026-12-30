@@ -11,7 +11,7 @@
 
 :root{--paper:#f7f8f4;--cream:#edf1e5;--ink:#17213a;--muted:#687187;--coral:#4c60e8;--line:#d8deea;--tan:#bfd7ff}
 body{background:var(--paper)}
-.topbar{background:rgba(247,248,244,.96)}
+.topbar{background:rgba(247,248,244,.96);position:fixed;top:0;left:0;right:0;width:100%;z-index:50}
 .hero h1 span,.section-heading h2 em,.pricing-heading h2 em,.approach-copy h2 em{color:var(--coral)}
 .service-cream{background:#e8f0c7}
 .service-coral{background:#6074f2}
