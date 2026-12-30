@@ -227,13 +227,6 @@ const Index = () => {
       </header>
 
       <section className="hero" id="home">
-        <div className="hero-copy">
-          <span className="eyebrow"><span className="eyebrow-dot" /> Website design &amp; custom apps · South Africa</span>
-          <h1>Websites and apps<br /><span>built for</span> your business.</h1>
-          <p>Custom small business websites, web and mobile apps, and reliable hosting and maintenance for businesses across South Africa.</p>
-          <div className="hero-actions"><a className="button-primary" href={whatsapp} target="_blank" rel="noreferrer">Book a free consultation <ArrowRight size={18} /></a><a className="text-link" href="#packages">Explore packages <ArrowDown size={16} /></a></div>
-          <div className="hero-proof"><div className="proof-mark">NS</div><span>Thoughtful design.<br /><strong>Built around your business.</strong></span><span className="proof-line" /><span className="proof-index">01 / 03</span></div>
-        </div>
         <HeroVisual />
       </section>
 
